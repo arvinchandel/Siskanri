@@ -7,7 +7,8 @@ export type IssueStatus =
   | "IN_PROGRESS"
   | "AWAITING_VERIFICATION"
   | "RESOLVED"
-  | "REOPENED";
+  | "REOPENED"
+  | "MERGED";
 
 export type SuggestionStatus = "PENDING" | "ACCEPTED" | "DISMISSED";
 
@@ -20,13 +21,16 @@ export type NotificationType =
   | "REPAIR_STARTED"
   | "VERIFICATION_REQUESTED"
   | "ISSUE_RESOLVED"
-  | "ISSUE_REOPENED";
+  | "ISSUE_REOPENED"
+  | "SLA_ESCALATED";
 
 export interface UserResponse {
   id: number;
   email: string;
   full_name: string;
   role: UserRole;
+  gender?: "Male" | "Female" | null;
+  campus_id?: number | null;
   hostel_id: number | null;
   block_id: number | null;
   room_number: string | null;
@@ -44,6 +48,8 @@ export interface UserRegisterRequest {
   email: string;
   full_name: string;
   password: string;
+  gender?: "Male" | "Female";
+  campus_id?: number | null;
   hostel_id?: number | null;
   block_id?: number | null;
   room_number?: string | null;
@@ -58,9 +64,11 @@ export interface BlockResponse {
 
 export interface HostelResponse {
   id: number;
+  campus_id?: number;
   code: string;
   name: string;
   campus: string;
+  gender?: "Male" | "Female";
   blocks: BlockResponse[];
 }
 
@@ -69,6 +77,7 @@ export interface CategoryResponse {
   name: string;
   description: string | null;
   severity_weight: number;
+  sla_hours?: number;
   is_active: boolean;
   updated_at: string;
 }
@@ -77,7 +86,9 @@ export interface StaffSummaryResponse {
   id: number;
   full_name: string;
   email: string;
+  campus_id?: number | null;
   hostel_id: number | null;
+  active_ticket_count: number;
 }
 
 export interface ScoringConfigResponse {
@@ -127,7 +138,8 @@ export interface EvidenceOut {
 export interface VerificationOut {
   id: number;
   issue_id: number;
-  user_id: number;
+  user_id?: number;
+  student_id?: number;
   is_confirmed: boolean;
   feedback: string | null;
   created_at: string;
@@ -135,8 +147,8 @@ export interface VerificationOut {
 
 export interface StatusHistoryOut {
   id: number;
-  from_status: IssueStatus | null;
-  to_status: IssueStatus;
+  from_status: IssueStatus | string | null;
+  to_status: IssueStatus | string;
   changed_by_id: number;
   note: string | null;
   created_at: string;
@@ -144,6 +156,8 @@ export interface StatusHistoryOut {
 
 export interface IssueSummaryOut {
   id: number;
+  campus_id?: number;
+  campus_short_name?: string;
   hostel_id: number;
   hostel_name: string;
   block_id: number;
@@ -152,6 +166,12 @@ export interface IssueSummaryOut {
   room_or_location: string;
   category_id: number;
   category_name: string;
+  sla_hours?: number;
+  sla_due_at?: string;
+  sla_remaining_hours?: number;
+  is_overdue?: boolean;
+  is_sla_escalated?: boolean;
+  is_anonymous_to_staff?: boolean;
   title: string;
   description: string;
   status: IssueStatus;
@@ -176,6 +196,7 @@ export interface IssueDetailOut extends IssueSummaryOut {
 }
 
 export interface IssueCreateRequest {
+  campus_id?: number;
   hostel_id: number;
   block_id: number;
   floor: number;
@@ -183,6 +204,7 @@ export interface IssueCreateRequest {
   category_id: number;
   title: string;
   description: string;
+  is_anonymous_to_staff?: boolean;
 }
 
 export interface IssueCreateResponse {
@@ -218,7 +240,7 @@ export interface PriorityQueueResponse {
 export interface NotificationOut {
   id: number;
   issue_id: number | null;
-  event_type: NotificationType;
+  event_type: NotificationType | string;
   title: string;
   message: string;
   is_read: boolean;

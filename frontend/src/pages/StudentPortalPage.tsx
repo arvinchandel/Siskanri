@@ -1,4 +1,13 @@
-import { AlertTriangle, CheckCircle2, Filter, PlusCircle, Search, ThumbsUp } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  EyeOff,
+  Filter,
+  PlusCircle,
+  QrCode,
+  Search,
+  ThumbsUp
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "../api/client";
@@ -17,6 +26,7 @@ import {
   PixelButton,
   PixelCard,
   ScoreBreakdownChip,
+  SlaBadge,
   StatusBadge
 } from "../components/ui/PixelPrimitives";
 import {
@@ -27,10 +37,17 @@ import {
   type CampusId
 } from "../data/campuses";
 
+export interface ReportQrPrefill {
+  campusParam?: string;
+  hostelParam?: string;
+  floorParam?: number;
+}
+
 interface StudentPortalPageProps {
   user: UserResponse;
   activeCampusId: CampusId;
   activeTab: "nearby" | "report" | "my-reports";
+  qrPrefill?: ReportQrPrefill;
   onNavigate: (path: string) => void;
   onInspect: (issueId: number) => void;
 }
@@ -39,6 +56,7 @@ export function StudentPortalPage({
   user,
   activeCampusId,
   activeTab,
+  qrPrefill,
   onNavigate,
   onInspect
 }: StudentPortalPageProps) {
@@ -51,19 +69,17 @@ export function StudentPortalPage({
   const { data: myIssues = [], isLoading: loadingMy } = useMyIssuesQuery();
   const { createIssue, confirmImpact, verifyIssue } = useIssueMutations();
 
-  // Campus scoping helpers
   const activeCampus = getCampusConfig(activeCampusId);
   const campusHostels = hostels.filter(
     (h) => resolveCampusIdFromBackendString(h.campus) === activeCampusId
   );
   const allCampusFallback = getHostelsForCampusAndGender(activeCampusId);
+  const selectableHostels = campusHostels.length ? campusHostels : hostels;
 
-  // Filter sidebar state
   const [search, setSearch] = useState("");
   const [hostelFilter, setHostelFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<IssueStatus | "ALL">("ALL");
 
-  // Report form state: pre-select student's assigned campus hostel by default
   const defaultHostelId =
     user.hostel_id &&
     (campusHostels.some((h) => h.id === user.hostel_id) ||
@@ -73,27 +89,55 @@ export function StudentPortalPage({
 
   const [hostelId, setHostelId] = useState<number>(prefs.hostelId || defaultHostelId);
   const [blockId, setBlockId] = useState<number>(user.block_id || 1);
-  const [floor, setFloor] = useState<number>(prefs.floor || 2);
+  const [floor, setFloor] = useState<number>(qrPrefill?.floorParam ?? prefs.floor ?? 2);
   const [roomOrLocation, setRoomOrLocation] = useState(
     user.room_number || prefs.roomNumber || ""
   );
   const [categoryId, setCategoryId] = useState<number>(1);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [isAnonymousToStaff, setIsAnonymousToStaff] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
   const [voiceBanner, setVoiceBanner] = useState("");
+  const [qrAppliedBanner, setQrAppliedBanner] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [voiceBusy, setVoiceBusy] = useState(false);
 
-  // Keep report form aligned if user switches campus
+  // Feature 3: Apply QR URL params (?campus=punjab&hostel=marco-polo&floor=2)
   useEffect(() => {
-    const validList = campusHostels.length ? campusHostels : allCampusFallback;
-    if (!validList.some((h) => h.id === hostelId) && validList[0]) {
-      setHostelId(validList[0].id);
-      if (validList[0].blocks[0]) setBlockId(validList[0].blocks[0].id);
+    if (!qrPrefill) return;
+    if (qrPrefill.floorParam !== undefined && !Number.isNaN(qrPrefill.floorParam)) {
+      setFloor(qrPrefill.floorParam);
     }
-  }, [activeCampusId, campusHostels, allCampusFallback, hostelId]);
+    if (qrPrefill.hostelParam && selectableHostels.length) {
+      const slug = qrPrefill.hostelParam.toLowerCase();
+      const matched = selectableHostels.find(
+        (h) =>
+          h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").includes(slug) ||
+          h.code.toLowerCase() === slug
+      );
+      if (matched) {
+        setHostelId(matched.id);
+        if (matched.blocks[0]) setBlockId(matched.blocks[0].id);
+        setQrAppliedBanner(
+          `QR Scan Auto-Fill: ${matched.name}${
+            qrPrefill.floorParam !== undefined ? ` · Floor ${qrPrefill.floorParam}` : ""
+          }`
+        );
+      }
+    }
+  }, [qrPrefill, selectableHostels]);
+
+  useEffect(() => {
+    if (!qrPrefill?.hostelParam) {
+      const validList = campusHostels.length ? campusHostels : allCampusFallback;
+      if (!validList.some((h) => h.id === hostelId) && validList[0]) {
+        setHostelId(validList[0].id);
+        if (validList[0].blocks[0]) setBlockId(validList[0].blocks[0].id);
+      }
+    }
+  }, [activeCampusId, campusHostels, allCampusFallback, hostelId, qrPrefill]);
 
   useEffect(() => {
     if (categories.length && !categories.some((c) => c.id === categoryId)) {
@@ -101,7 +145,6 @@ export function StudentPortalPage({
     }
   }, [categories, categoryId]);
 
-  const selectableHostels = campusHostels.length ? campusHostels : hostels;
   const selectedHostel =
     selectableHostels.find((h) => h.id === hostelId) || selectableHostels[0];
   const blocks = selectedHostel?.blocks || [];
@@ -160,19 +203,25 @@ export function StudentPortalPage({
     setMsg("");
     try {
       const res = await createIssue.mutateAsync({
+        campus_id: activeCampusId === "chitkara-hp" ? 2 : 1,
         hostel_id: hostelId,
         block_id: blockId,
         floor,
         room_or_location: roomOrLocation.trim(),
         category_id: categoryId,
         title: title.trim(),
-        description: description.trim()
+        description: description.trim(),
+        is_anonymous_to_staff: isAnonymousToStaff
       });
       setTitle("");
       setDescription("");
       setVoiceBanner("");
       setDuplicates(res.duplicate_suggestions || []);
-      setMsg(`Submitted Issue #${res.issue.id} under ${selectedHostel?.name || activeCampus.shortName}.`);
+      setMsg(
+        `Submitted Issue #${res.issue.id} under ${selectedHostel?.name || activeCampus.shortName}${
+          isAnonymousToStaff ? " (Warden-Only Privacy enabled)." : "."
+        }`
+      );
     } catch (error) {
       setErr(extractApiError(error));
     }
@@ -252,9 +301,9 @@ export function StudentPortalPage({
       {activeTab === "nearby" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <PixelCard tone="cream" className="lg:col-span-3 space-y-4 p-5">
-            <div className="flex items-center gap-2 border-b-2 border-ink pb-2.5 text-[15px] font-bold">
+            <h3 className="flex items-center gap-2 border-b-2 border-ink pb-2.5 font-display text-base font-bold">
               <Filter className="w-4 h-4" /> Campus Filters
-            </div>
+            </h3>
 
             <div>
               <label className="block text-sm font-semibold text-ink mb-1.5">Search</label>
@@ -330,13 +379,18 @@ export function StudentPortalPage({
                         #{issue.id}
                       </span>
                       <StatusBadge status={issue.status} />
-                      <span className="text-xs font-semibold bg-pastel-blue/60 border border-ink px-2.5 py-0.5 rounded">
+                      <SlaBadge
+                        isOverdue={issue.is_overdue}
+                        remainingHours={issue.sla_remaining_hours}
+                        status={issue.status}
+                      />
+                      <span className="font-display text-xs font-bold bg-pastel-blue/60 border border-ink px-2.5 py-0.5 rounded">
                         {issue.category_name}
                       </span>
                       <ScoreBreakdownChip score={issue.score} compact />
                     </div>
 
-                    <h3 className="text-lg font-bold text-ink">{issue.title}</h3>
+                    <h3 className="font-display text-lg font-bold text-ink">{issue.title}</h3>
                     <p className="text-[15px] text-ink-muted line-clamp-2">{issue.description}</p>
                     <div className="text-xs font-mono text-ink-soft">
                       {issue.hostel_name} · {issue.block_name} · Floor {issue.floor} ·{" "}
@@ -375,7 +429,7 @@ export function StudentPortalPage({
               <div>
                 <h2 className="font-display text-xl font-bold text-ink">Grievance Form</h2>
                 <p className="text-[15px] text-ink-muted">
-                  Pre-selected to your campus ({activeCampus.shortName}). You may choose any hostel on campus for common-area issues.
+                  Pre-selected to {activeCampus.shortName}. Supports Floor QR auto-fill &amp; Whisper voice.
                 </p>
               </div>
               <VoiceMicButton
@@ -385,6 +439,13 @@ export function StudentPortalPage({
                 onAudioCaptured={handleVoiceReport}
               />
             </div>
+
+            {qrAppliedBanner && (
+              <div className="mb-4 bg-pastel-yellow border-[1.5px] border-ink rounded-lg p-3 text-sm font-semibold flex items-center gap-2">
+                <QrCode className="w-4 h-4 shrink-0" />
+                {qrAppliedBanner}
+              </div>
+            )}
 
             {voiceBanner && (
               <div className="mb-4 bg-pastel-blue border-[1.5px] border-ink rounded-lg p-3 text-sm font-mono">
@@ -474,7 +535,7 @@ export function StudentPortalPage({
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} (S={c.severity_weight})
+                        {c.name} (S={c.severity_weight}, SLA={c.sla_hours ?? 12}h)
                       </option>
                     ))}
                   </select>
@@ -509,6 +570,25 @@ export function StudentPortalPage({
                 />
               </div>
 
+              {/* Feature 5: Privacy Toggle ("Warden-Only Identity") */}
+              <label className="flex items-start gap-3 bg-cream-100 border-[1.5px] border-ink rounded-xl p-3.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isAnonymousToStaff}
+                  onChange={(e) => setIsAnonymousToStaff(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-ink"
+                />
+                <div>
+                  <div className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                    <EyeOff className="w-4 h-4 text-skyhalftone" />
+                    Warden-Only Identity (Hide my name &amp; room from Maintenance Staff)
+                  </div>
+                  <p className="text-sm text-ink-muted">
+                    When enabled, technicians only see Block &amp; Floor, while your Warden retains full details.
+                  </p>
+                </div>
+              </label>
+
               <div className="flex flex-wrap gap-3 pt-2">
                 <PixelButton variant="white" onClick={handleScanDuplicates}>
                   {t("student.checkDupBtn")}
@@ -521,10 +601,10 @@ export function StudentPortalPage({
           </PixelCard>
 
           <PixelCard tone="yellow" className="lg:col-span-5 space-y-3.5 p-6">
-            <div className="flex items-center gap-2 text-base font-bold text-ink">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink">
               <AlertTriangle className="w-5 h-5" />
               Smart Duplicate Detector
-            </div>
+            </h3>
             <p className="text-[15px] text-ink">
               Before opening a redundant ticket, matching nearby issues appear here. Click{" "}
               <strong>Affects Me Too (+1)</strong> to boost priority immediately.
@@ -586,13 +666,23 @@ export function StudentPortalPage({
                       #{issue.id}
                     </span>
                     <StatusBadge status={issue.status} />
+                    <SlaBadge
+                      isOverdue={issue.is_overdue}
+                      remainingHours={issue.sla_remaining_hours}
+                      status={issue.status}
+                    />
+                    {issue.is_anonymous_to_staff && (
+                      <span className="font-display text-xs font-bold bg-cream-200 border border-ink px-2 py-0.5 rounded">
+                        WARDEN-ONLY PRIVACY
+                      </span>
+                    )}
                     <ScoreBreakdownChip score={issue.score} compact />
                   </div>
                   <LifecycleStepper status={issue.status} />
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-bold text-ink">{issue.title}</h3>
+                  <h3 className="font-display text-lg font-bold text-ink">{issue.title}</h3>
                   <p className="text-[15px] text-ink-muted">{issue.description}</p>
                 </div>
 

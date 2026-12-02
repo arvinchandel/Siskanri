@@ -1,4 +1,4 @@
-import { CheckSquare, Filter, Play, Upload } from "lucide-react";
+import { CheckSquare, EyeOff, Filter, Play, Upload } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "../api/client";
@@ -9,6 +9,7 @@ import {
   PixelButton,
   PixelCard,
   ScoreBreakdownChip,
+  SlaBadge,
   StatusBadge
 } from "../components/ui/PixelPrimitives";
 
@@ -62,9 +63,9 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <PixelCard tone="cream" className="lg:col-span-3 space-y-3 p-5">
-          <div className="flex items-center gap-2 text-[15px] font-bold border-b-2 border-ink pb-2.5">
+          <h3 className="flex items-center gap-2 font-display text-base font-bold border-b-2 border-ink pb-2.5">
             <Filter className="w-4 h-4" /> Job Filters
-          </div>
+          </h3>
           {(["ALL", "ASSIGNED", "IN_PROGRESS", "AWAITING_VERIFICATION", "REOPENED"] as const).map(
             (st) => (
               <label key={st} className="flex items-center gap-2 text-sm font-medium cursor-pointer">
@@ -100,16 +101,27 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
                       JOB #{tkt.id}
                     </span>
                     <StatusBadge status={tkt.status} />
+                    <SlaBadge
+                      isOverdue={tkt.is_overdue}
+                      remainingHours={tkt.sla_remaining_hours}
+                      status={tkt.status}
+                    />
+                    {tkt.is_anonymous_to_staff && (
+                      <span className="inline-flex items-center gap-1 font-display text-xs font-bold bg-cream-200 border border-ink px-2 py-0.5 rounded">
+                        <EyeOff className="w-3 h-3" /> IDENTITY PROTECTED
+                      </span>
+                    )}
                     <ScoreBreakdownChip score={tkt.score} compact />
                   </div>
                   <LifecycleStepper status={tkt.status} />
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-bold text-ink">{tkt.title}</h3>
+                  <h3 className="font-display text-lg font-bold text-ink">{tkt.title}</h3>
                   <p className="text-[15px] text-ink-muted">{tkt.description}</p>
                   <div className="text-xs font-mono text-ink-soft mt-1.5">
                     {tkt.hostel_name} · {tkt.block_name} · Floor {tkt.floor} · {tkt.room_or_location}
+                    {tkt.reporter_name ? ` · Reporter: ${tkt.reporter_name}` : ""}
                   </div>
                 </div>
 

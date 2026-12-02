@@ -21,7 +21,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { StaffTerminalPage } from "./pages/StaffTerminalPage";
-import { StudentPortalPage } from "./pages/StudentPortalPage";
+import { StudentPortalPage, type ReportQrPrefill } from "./pages/StudentPortalPage";
 import { WardenDashboardPage } from "./pages/WardenDashboardPage";
 
 function defaultRouteForRole(role: UserRole): string {
@@ -30,17 +30,38 @@ function defaultRouteForRole(role: UserRole): string {
   return "/nearby";
 }
 
-function parseHashRoute(): string {
-  const raw = window.location.hash.replace(/^#/, "");
-  return raw || "/";
+interface ParsedHash {
+  path: string;
+  query: URLSearchParams;
+}
+
+function parseHash(): ParsedHash {
+  const raw = window.location.hash.replace(/^#/, "") || "/";
+  const qIdx = raw.indexOf("?");
+  if (qIdx === -1) {
+    return { path: raw, query: new URLSearchParams() };
+  }
+  return {
+    path: raw.slice(0, qIdx) || "/",
+    query: new URLSearchParams(raw.slice(qIdx + 1))
+  };
 }
 
 export default function App() {
-  const [route, setRoute] = useState<string>(parseHashRoute);
+  const [hashState, setHashState] = useState<ParsedHash>(parseHash);
+  const route = hashState.path;
+
   const [user, setUser] = useState<UserResponse | null>(null);
   const [booting, setBooting] = useState(true);
   const [avatarId, setAvatarId] = useState<string>(getStoredAvatarId);
   const [activeCampusId, setActiveCampusId] = useState<CampusId>(() => {
+    const qCampus = parseHash().query.get("campus")?.toLowerCase();
+    if (qCampus === "hp" || qCampus === "baddi" || qCampus === "chitkara-hp") {
+      return "chitkara-hp";
+    }
+    if (qCampus === "punjab" || qCampus === "rajpura" || qCampus === "chitkara-punjab") {
+      return "chitkara-punjab";
+    }
     const saved = localStorage.getItem(ACTIVE_CAMPUS_STORAGE_KEY) as CampusId | null;
     return saved === "chitkara-hp" ? "chitkara-hp" : loadUserPrefs().campusId;
   });
@@ -52,7 +73,7 @@ export default function App() {
 
   function navigate(path: string) {
     window.location.hash = `#${path}`;
-    setRoute(path);
+    setHashState(parseHash());
   }
 
   function handleCampusChange(nextCampusId: CampusId) {
@@ -62,7 +83,16 @@ export default function App() {
   }
 
   useEffect(() => {
-    const onHash = () => setRoute(parseHashRoute());
+    const onHash = () => {
+      const parsed = parseHash();
+      setHashState(parsed);
+      const qCampus = parsed.query.get("campus")?.toLowerCase();
+      if (qCampus === "hp" || qCampus === "baddi" || qCampus === "chitkara-hp") {
+        handleCampusChange("chitkara-hp");
+      } else if (qCampus === "punjab" || qCampus === "rajpura" || qCampus === "chitkara-punjab") {
+        handleCampusChange("chitkara-punjab");
+      }
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -88,6 +118,10 @@ export default function App() {
     localStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     if (campusId) handleCampusChange(campusId);
     setUser(res.user);
+    // Keep student on QR report route if they came from a QR link
+    if (route === "/report" || route === "/student/report") {
+      return;
+    }
     navigate(defaultRouteForRole(res.user.role));
   }
 
@@ -105,12 +139,21 @@ export default function App() {
     navigate("/");
   }
 
+  const qrPrefill: ReportQrPrefill | undefined =
+    hashState.query.has("hostel") || hashState.query.has("floor") || hashState.query.has("campus")
+      ? {
+          campusParam: hashState.query.get("campus") || undefined,
+          hostelParam: hashState.query.get("hostel") || undefined,
+          floorParam: hashState.query.get("floor") ? Number(hashState.query.get("floor")) : undefined
+        }
+      : undefined;
+
   function renderView() {
     if (booting) {
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12">
-          <div className="pixel-card bg-white p-8 font-semibold text-center">
-            Initializing Siskanri Command Center...
+          <div className="pixel-card bg-white p-8 font-display text-center">
+            INITIALIZING SISKANRI COMMAND CENTER...
           </div>
         </div>
       );
@@ -210,12 +253,17 @@ export default function App() {
     }
 
     const tab =
-      route === "/report" ? "report" : route === "/my-reports" ? "my-reports" : "nearby";
+      route === "/report" || route === "/student/report"
+        ? "report"
+        : route === "/my-reports"
+        ? "my-reports"
+        : "nearby";
     return (
       <StudentPortalPage
         user={user}
         activeCampusId={activeCampusId}
         activeTab={tab}
+        qrPrefill={qrPrefill}
         onNavigate={navigate}
         onInspect={setInspectIssueId}
       />
@@ -224,6 +272,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-pixel-grid text-ink">
+      <StateLangConsentBanner />
+
       <TopNavbar
         user={user}
         route={route}
@@ -234,8 +284,6 @@ export default function App() {
         onLogout={handleLogout}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
       />
-
-      <StateLangConsentBanner />
 
       <main className="flex-1 pb-10">{renderView()}</main>
 

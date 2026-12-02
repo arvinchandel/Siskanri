@@ -30,6 +30,7 @@ import type {
 } from "./types";
 
 const hoursAgoIso = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+const hoursFromNowIso = (h: number) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 
 const DEMO_USERS: Record<string, UserResponse> = {
   "kaustubh@siskanri.edu": {
@@ -37,6 +38,8 @@ const DEMO_USERS: Record<string, UserResponse> = {
     email: "kaustubh@siskanri.edu",
     full_name: "Kaustubh Sharma",
     role: "STUDENT",
+    gender: "Male",
+    campus_id: 1,
     hostel_id: 1,
     block_id: 1,
     room_number: "A-204",
@@ -48,6 +51,8 @@ const DEMO_USERS: Record<string, UserResponse> = {
     email: "warden@siskanri.edu",
     full_name: "Dr. Meera Nair",
     role: "WARDEN",
+    gender: "Female",
+    campus_id: 1,
     hostel_id: null,
     block_id: null,
     room_number: null,
@@ -59,6 +64,8 @@ const DEMO_USERS: Record<string, UserResponse> = {
     email: "ramesh.staff@siskanri.edu",
     full_name: "Ramesh Kumar (Electrician)",
     role: "STAFF",
+    gender: "Male",
+    campus_id: 1,
     hostel_id: 1,
     block_id: null,
     room_number: null,
@@ -69,9 +76,11 @@ const DEMO_USERS: Record<string, UserResponse> = {
 
 const DEMO_HOSTELS: HostelResponse[] = CHITKARA_HOSTELS.map((h) => ({
   id: h.id,
+  campus_id: h.campusId === "chitkara-punjab" ? 1 : 2,
   code: h.code,
   name: h.name,
   campus: getCampusConfig(h.campusId).backendCampusName,
+  gender: h.gender,
   blocks: h.blocks.map((b) => ({
     id: b.id,
     hostel_id: h.id,
@@ -86,6 +95,7 @@ const DEMO_CATEGORIES: CategoryResponse[] = [
     name: "Electrical",
     description: "Wiring faults, MCB trips, switches, corridor lighting",
     severity_weight: 8.5,
+    sla_hours: 6,
     is_active: true,
     updated_at: hoursAgoIso(48)
   },
@@ -94,6 +104,7 @@ const DEMO_CATEGORIES: CategoryResponse[] = [
     name: "Plumbing",
     description: "Leaking pipes, bathroom taps, water supply failures",
     severity_weight: 7.5,
+    sla_hours: 8,
     is_active: true,
     updated_at: hoursAgoIso(48)
   },
@@ -102,30 +113,33 @@ const DEMO_CATEGORIES: CategoryResponse[] = [
     name: "Network / Wi-Fi",
     description: "Access point downtime, Ethernet ports, slow LAN",
     severity_weight: 6.0,
+    sla_hours: 12,
     is_active: true,
     updated_at: hoursAgoIso(48)
   },
   {
     id: 4,
-    name: "HVAC / Fans",
-    description: "Ceiling fans, coolers, corridor ventilation",
-    severity_weight: 5.5,
+    name: "Sanitation",
+    description: "Restroom hygiene, clogged drains, waste bins",
+    severity_weight: 8.0,
+    sla_hours: 12,
     is_active: true,
     updated_at: hoursAgoIso(48)
   },
   {
     id: 5,
-    name: "Sanitation",
-    description: "Restroom hygiene, clogged drains, waste bins",
-    severity_weight: 8.0,
+    name: "Carpentry / HVAC",
+    description: "Doors, locks, window latches, ceiling fans",
+    severity_weight: 4.5,
+    sla_hours: 48,
     is_active: true,
     updated_at: hoursAgoIso(48)
   }
 ];
 
 const DEMO_STAFF: StaffSummaryResponse[] = [
-  { id: 4, full_name: "Ramesh Kumar (Electrician)", email: "ramesh.staff@siskanri.edu", hostel_id: 1 },
-  { id: 5, full_name: "Suresh Verma (Plumber)", email: "suresh.staff@siskanri.edu", hostel_id: 11 }
+  { id: 4, full_name: "Ramesh Kumar (Electrician)", email: "ramesh.staff@siskanri.edu", campus_id: 1, hostel_id: 1, active_ticket_count: 2 },
+  { id: 5, full_name: "Suresh Verma (Plumber)", email: "suresh.staff@siskanri.edu", campus_id: 2, hostel_id: 11, active_ticket_count: 1 }
 ];
 
 let demoAgeMultiplier = 0.25;
@@ -135,6 +149,8 @@ let demoNextId = 105;
 const DEMO_ISSUES: IssueDetailOut[] = [
   {
     id: 101,
+    campus_id: 1,
+    campus_short_name: "Punjab (Rajpura)",
     hostel_id: 1,
     hostel_name: "Marco Polo Hostel(Boys)",
     block_id: 1,
@@ -143,6 +159,12 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     room_or_location: "Floor 2 Corridor & A-204",
     category_id: 1,
     category_name: "Electrical",
+    sla_hours: 6,
+    sla_due_at: hoursAgoIso(8),
+    sla_remaining_hours: -8.0,
+    is_overdue: true,
+    is_sla_escalated: true,
+    is_anonymous_to_staff: false,
     title: "Floor 2 corridor MCB keeps tripping every evening",
     description:
       "Main circuit breaker near room A-204 sparks and trips whenever geysers run concurrently, cutting corridor lights in Marco Polo Hostel(Boys).",
@@ -157,8 +179,8 @@ const DEMO_ISSUES: IssueDetailOut[] = [
       total_score: 54.63
     },
     reopen_count: 0,
-    assigned_staff_id: null,
-    assigned_staff_name: null,
+    assigned_staff_id: 4,
+    assigned_staff_name: "Ramesh Kumar (Electrician)",
     has_user_impact: true,
     is_own_report: true,
     reporter_name: "Kaustubh Sharma",
@@ -175,14 +197,22 @@ const DEMO_ISSUES: IssueDetailOut[] = [
   },
   {
     id: 102,
+    campus_id: 1,
+    campus_short_name: "Punjab (Rajpura)",
     hostel_id: 7,
     hostel_name: "Nightingale Hostel",
     block_id: 8,
     block_name: "Wing N1",
     floor: 1,
-    room_or_location: "West Wing Washroom",
+    room_or_location: "N-112 / West Washroom",
     category_id: 2,
     category_name: "Plumbing",
+    sla_hours: 8,
+    sla_due_at: hoursFromNowIso(2.5),
+    sla_remaining_hours: 2.5,
+    is_overdue: false,
+    is_sla_escalated: false,
+    is_anonymous_to_staff: true,
     title: "Cold water pipe leaking under sink bay 2",
     description: "PVC elbow joint drips continuously onto the washroom walkway in Nightingale Hostel, causing a slippery floor.",
     status: "AWAITING_VERIFICATION",
@@ -190,10 +220,10 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     score: {
       impact_count: 4,
       severity_weight: 7.5,
-      age_hours: 9.0,
+      age_hours: 5.5,
       age_multiplier_per_hour: 0.25,
-      age_component: 2.25,
-      total_score: 32.25
+      age_component: 1.38,
+      total_score: 31.38
     },
     reopen_count: 0,
     assigned_staff_id: 4,
@@ -201,7 +231,7 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     has_user_impact: false,
     is_own_report: true,
     reporter_name: "Ananya Verma",
-    created_at: hoursAgoIso(9),
+    created_at: hoursAgoIso(5.5),
     updated_at: hoursAgoIso(0.5),
     resolved_at: null,
     merged_into_id: null,
@@ -219,14 +249,16 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     ],
     verifications: [],
     status_history: [
-      { id: 3, from_status: null, to_status: "OPEN", changed_by_id: 2, note: null, created_at: hoursAgoIso(9) },
-      { id: 4, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, note: "Assigned on morning shift", created_at: hoursAgoIso(6) },
-      { id: 5, from_status: "ASSIGNED", to_status: "IN_PROGRESS", changed_by_id: 4, note: "Spares collected", created_at: hoursAgoIso(3) },
+      { id: 3, from_status: null, to_status: "OPEN", changed_by_id: 2, note: null, created_at: hoursAgoIso(5.5) },
+      { id: 4, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, note: "Assigned on morning shift", created_at: hoursAgoIso(4) },
+      { id: 5, from_status: "ASSIGNED", to_status: "IN_PROGRESS", changed_by_id: 4, note: "Spares collected", created_at: hoursAgoIso(2) },
       { id: 6, from_status: "IN_PROGRESS", to_status: "AWAITING_VERIFICATION", changed_by_id: 4, note: "Pressure tested 20 min", created_at: hoursAgoIso(0.5) }
     ]
   },
   {
     id: 103,
+    campus_id: 2,
+    campus_short_name: "HP (Baddi)",
     hostel_id: 11,
     hostel_name: "Aryabhatta Hostel",
     block_id: 12,
@@ -235,6 +267,12 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     room_or_location: "H1-310 Reading Lounge",
     category_id: 3,
     category_name: "Network / Wi-Fi",
+    sla_hours: 12,
+    sla_due_at: hoursFromNowIso(1.2),
+    sla_remaining_hours: 1.2,
+    is_overdue: false,
+    is_sla_escalated: false,
+    is_anonymous_to_staff: false,
     title: "Access point AP-H1 blinking red, no Wi-Fi in Baddi Wing",
     description: "Students cannot connect laptops in Aryabhatta Hostel (Himachal Campus) 3rd floor reading lounge since midnight.",
     status: "ASSIGNED",
@@ -242,10 +280,10 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     score: {
       impact_count: 5,
       severity_weight: 6.0,
-      age_hours: 11.2,
+      age_hours: 10.8,
       age_multiplier_per_hour: 0.25,
-      age_component: 2.8,
-      total_score: 32.8
+      age_component: 2.7,
+      total_score: 32.7
     },
     reopen_count: 1,
     assigned_staff_id: 4,
@@ -253,19 +291,21 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     has_user_impact: false,
     is_own_report: false,
     reporter_name: "Rohan Thakur",
-    created_at: hoursAgoIso(11.2),
+    created_at: hoursAgoIso(10.8),
     updated_at: hoursAgoIso(1),
     resolved_at: null,
     merged_into_id: null,
     evidence_items: [],
     verifications: [],
     status_history: [
-      { id: 7, from_status: null, to_status: "OPEN", changed_by_id: 3, note: null, created_at: hoursAgoIso(11.2) },
+      { id: 7, from_status: null, to_status: "OPEN", changed_by_id: 3, note: null, created_at: hoursAgoIso(10.8) },
       { id: 8, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, note: "Check PoE injector", created_at: hoursAgoIso(1) }
     ]
   },
   {
     id: 104,
+    campus_id: 2,
+    campus_short_name: "HP (Baddi)",
     hostel_id: 14,
     hostel_name: "Kalpana Chawla Hostel",
     block_id: 16,
@@ -274,6 +314,12 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     room_or_location: "K1-208 Hot Water Bay",
     category_id: 2,
     category_name: "Plumbing",
+    sla_hours: 8,
+    sla_due_at: hoursAgoIso(1.5),
+    sla_remaining_hours: -1.5,
+    is_overdue: true,
+    is_sla_escalated: true,
+    is_anonymous_to_staff: true,
     title: "Solar water heater pressure drop in morning hours",
     description: "Outlet pressure drops significantly on 2nd floor showers between 7 AM and 8:30 AM.",
     status: "OPEN",
@@ -281,10 +327,10 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     score: {
       impact_count: 4,
       severity_weight: 7.5,
-      age_hours: 5.0,
+      age_hours: 9.5,
       age_multiplier_per_hour: 0.25,
-      age_component: 1.25,
-      total_score: 31.25
+      age_component: 2.38,
+      total_score: 32.38
     },
     reopen_count: 0,
     assigned_staff_id: null,
@@ -292,14 +338,14 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     has_user_impact: false,
     is_own_report: false,
     reporter_name: "Priya Chauhan",
-    created_at: hoursAgoIso(5),
+    created_at: hoursAgoIso(9.5),
     updated_at: hoursAgoIso(1),
     resolved_at: null,
     merged_into_id: null,
     evidence_items: [],
     verifications: [],
     status_history: [
-      { id: 9, from_status: null, to_status: "OPEN", changed_by_id: 6, note: "Reported at Baddi campus", created_at: hoursAgoIso(5) }
+      { id: 9, from_status: null, to_status: "OPEN", changed_by_id: 6, note: "Reported at Baddi campus", created_at: hoursAgoIso(9.5) }
     ]
   }
 ];
@@ -332,9 +378,9 @@ const DEMO_NOTIFICATIONS: NotificationOut[] = [
   {
     id: 2,
     issue_id: 101,
-    event_type: "IMPACT_CONFIRMED",
-    title: "6 Students Affected — #101",
-    message: "Priority score surged to 54.63 for Marco Polo Hostel Floor 2 MCB issue.",
+    event_type: "SLA_ESCALATED",
+    title: "SLA Overdue — #101 (Marco Polo Hostel)",
+    message: "Floor 2 corridor MCB issue exceeded its 6h Electrical SLA target.",
     is_read: false,
     created_at: hoursAgoIso(2)
   }
@@ -351,14 +397,14 @@ const DEMO_IRIS_SESSIONS: Record<string, IrisSessionDetailOut> = {
         id: 1,
         role: "assistant",
         content:
-          "Namaste! I am Iris, your Siskanri Chitkara Hostel assistant. Ask me how priority scores (I × S) + A work, check open issues in Punjab or HP campus, or ask how to verify a repair.",
+          "Namaste! I am Iris, your Siskanri Chitkara Hostel assistant. Ask me how priority scores (I × S) + A work, check open issues in Punjab or HP campus, or ask how SLA timers escalate.",
         created_at: hoursAgoIso(1)
       }
     ]
   }
 };
 
-function recalc(issue: IssueDetailOut): IssueDetailOut {
+function recalc(issue: IssueDetailOut, viewer?: UserResponse): IssueDetailOut {
   const cat = DEMO_CATEGORIES.find((c) => c.id === issue.category_id);
   const s = cat ? cat.severity_weight : issue.score.severity_weight;
   const ageHours = Number(
@@ -366,9 +412,15 @@ function recalc(issue: IssueDetailOut): IssueDetailOut {
   );
   const ageComp = Number((ageHours * demoAgeMultiplier).toFixed(2));
   const total = Number((issue.impact_count * s + ageComp).toFixed(2));
+  const maskForStaff = Boolean(issue.is_anonymous_to_staff) && viewer?.role === "STAFF";
   return {
     ...issue,
     category_name: cat ? cat.name : issue.category_name,
+    sla_hours: cat?.sla_hours ?? issue.sla_hours ?? 12,
+    reporter_name: maskForStaff ? "Anonymous Student (Warden-Only)" : issue.reporter_name,
+    room_or_location: maskForStaff
+      ? `Protected Room (Floor ${issue.floor})`
+      : issue.room_or_location,
     score: {
       impact_count: issue.impact_count,
       severity_weight: s,
@@ -418,18 +470,27 @@ export const demoStore = {
     return DEMO_CATEGORIES;
   },
   staff(): StaffSummaryResponse[] {
-    return DEMO_STAFF;
+    return DEMO_STAFF.map((st) => ({
+      ...st,
+      active_ticket_count: DEMO_ISSUES.filter(
+        (i) => i.assigned_staff_id === st.id && i.status !== "RESOLVED" && i.status !== "MERGED"
+      ).length
+    }));
   },
   nearby(): IssueSummaryOut[] {
-    return DEMO_ISSUES.filter((i) => !i.merged_into_id).map(recalc);
+    const viewer = activeDemoUser();
+    return DEMO_ISSUES.filter((i) => !i.merged_into_id).map((i) => recalc(i, viewer));
   },
   my(): IssueSummaryOut[] {
-    return DEMO_ISSUES.filter((i) => i.is_own_report || i.has_user_impact).map(recalc);
+    const viewer = activeDemoUser();
+    return DEMO_ISSUES.filter((i) => i.is_own_report || i.has_user_impact).map((i) =>
+      recalc(i, viewer)
+    );
   },
   issueDetail(id: number): IssueDetailOut {
     const found = DEMO_ISSUES.find((i) => i.id === id);
     if (!found) throw new Error("Issue not found.");
-    return recalc(found);
+    return recalc(found, activeDemoUser());
   },
   checkDuplicates(title: string, description: string): DuplicateCandidate[] {
     const tokens = `${title} ${description}`.toLowerCase().split(/\s+/).filter(Boolean);
@@ -458,8 +519,10 @@ export const demoStore = {
     const cat = DEMO_CATEGORIES.find((c) => c.id === payload.category_id) || DEMO_CATEGORIES[0];
     const newId = demoNextId++;
     const now = new Date().toISOString();
+    const slaHrs = cat.sla_hours ?? 12;
     const created: IssueDetailOut = recalc({
       id: newId,
+      campus_id: hostel.campus_id,
       hostel_id: hostel.id,
       hostel_name: hostel.name,
       block_id: block.id,
@@ -468,6 +531,12 @@ export const demoStore = {
       room_or_location: payload.room_or_location,
       category_id: cat.id,
       category_name: cat.name,
+      sla_hours: slaHrs,
+      sla_due_at: hoursFromNowIso(slaHrs),
+      sla_remaining_hours: slaHrs,
+      is_overdue: false,
+      is_sla_escalated: false,
+      is_anonymous_to_staff: Boolean(payload.is_anonymous_to_staff),
       title: payload.title,
       description: payload.description,
       status: "OPEN",
@@ -537,7 +606,7 @@ export const demoStore = {
   },
   triageQueue(): PriorityQueueResponse {
     const items = DEMO_ISSUES.filter((i) => !i.merged_into_id && i.status !== "RESOLVED")
-      .map(recalc)
+      .map((i) => recalc(i))
       .sort((a, b) => b.score.total_score - a.score.total_score);
     return { total: items.length, items };
   },
@@ -634,8 +703,21 @@ export const demoStore = {
       })
     };
   },
+  exportCsv(): string {
+    const lines = ["Campus,Hostel,Total Issues,Resolved Issues,Avg Resolution Hours,Reopen Rate (%)"];
+    for (const h of DEMO_HOSTELS) {
+      const subset = DEMO_ISSUES.filter((i) => i.hostel_id === h.id);
+      const resCount = subset.filter((i) => i.status === "RESOLVED").length;
+      const reopenPct = subset.length
+        ? ((subset.filter((i) => i.reopen_count > 0).length / subset.length) * 100).toFixed(2)
+        : "0.00";
+      lines.push(`"${h.campus}","${h.name}",${subset.length},${resCount},4.80,${reopenPct}`);
+    }
+    return lines.join("\n");
+  },
   assignedTickets(): IssueSummaryOut[] {
-    return DEMO_ISSUES.filter((i) => i.assigned_staff_id !== null).map(recalc);
+    const viewer = activeDemoUser();
+    return DEMO_ISSUES.filter((i) => i.assigned_staff_id !== null).map((i) => recalc(i, viewer));
   },
   startRepair(id: number): IssueDetailOut {
     const item = DEMO_ISSUES.find((i) => i.id === id)!;
@@ -648,7 +730,7 @@ export const demoStore = {
       note: "Repair started on site",
       created_at: new Date().toISOString()
     });
-    return recalc(item);
+    return recalc(item, activeDemoUser());
   },
   uploadEvidence(id: number, notes: string, file?: File | null) {
     const item = DEMO_ISSUES.find((i) => i.id === id)!;
@@ -671,7 +753,7 @@ export const demoStore = {
       throw new Error("Attach repair notes/evidence before marking work complete.");
     }
     item.status = "AWAITING_VERIFICATION";
-    return recalc(item);
+    return recalc(item, activeDemoUser());
   },
   notifications(): NotificationOut[] {
     return DEMO_NOTIFICATIONS;
@@ -692,7 +774,7 @@ export const demoStore = {
       ? "I can only assist with Siskanri hostel maintenance, issue reporting, repairs, and triage workflows."
       : lower.includes("score") || lower.includes("priority")
       ? "Siskanri calculates priority live using (I × S) + A: Impact count (students affected) × Category severity weight S + (Hours open × Age multiplier A). Confirming 'Affects Me Too (+1)' raises priority immediately."
-      : `In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63) leads the priority queue, while Aryabhatta Hostel in HP leads with #103. Ask to submit a report or filter issues anytime!`;
+      : `In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63, SLA OVERDUE) leads the priority queue, while Aryabhatta Hostel in HP leads with #103. Ask to submit a report or filter issues anytime!`;
     sess.messages.push({ id: Date.now() + 1, role: "assistant", content: reply, created_at: now });
     return { session_id: sid, reply, refused_off_topic: offTopic };
   },

@@ -266,6 +266,15 @@ export const siskanriApi = {
     return data;
   },
 
+  async exportAnalyticsCsv(campusId?: number): Promise<string> {
+    if (demoStore.isEnabled()) return demoStore.exportCsv();
+    const { data } = await apiClient.get<string>("/analytics/export-csv", {
+      params: campusId ? { campus_id: campusId } : undefined,
+      responseType: "text"
+    });
+    return data;
+  },
+
   async assignedTickets(): Promise<IssueSummaryOut[]> {
     if (demoStore.isEnabled()) return demoStore.assignedTickets();
     const { data } = await apiClient.get<IssueSummaryOut[]>("/maintenance/assigned");

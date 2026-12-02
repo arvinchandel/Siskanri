@@ -45,7 +45,7 @@ export function TopNavbar({
   return (
     <header className="sticky top-2 z-40 max-w-7xl mx-auto px-3 sm:px-6 pt-2">
       <div className="bg-cream-200/95 backdrop-blur border-2 border-ink rounded-full shadow-pixel px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-        {/* Brand (Pixel Display Font reserved for logo) + Active Campus Pill */}
+        {/* Brand + Campus Pill */}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -62,14 +62,14 @@ export function TopNavbar({
             type="button"
             onClick={() => onNavigate(user ? "/profile" : "/login")}
             title={campus.name}
-            className="hidden md:inline-flex items-center gap-1.5 bg-white border-[1.5px] border-ink rounded-full px-3 py-1 text-xs font-semibold text-ink shadow-pixel-sm hover:bg-pastel-yellow"
+            className="hidden md:inline-flex items-center gap-1.5 bg-white border-[1.5px] border-ink rounded-full px-3 py-1 font-display text-xs font-bold text-ink shadow-pixel-sm hover:bg-pastel-yellow"
           >
             <MapPin className="w-3.5 h-3.5 text-skyhalftone" />
             <span>{campus.shortName}</span>
           </button>
         </div>
 
-        {/* Clean Sans UI Navigation links */}
+        {/* Pixelify Sans Navbar Links */}
         <nav className="flex flex-wrap items-center gap-1 sm:gap-2">
           {navItems.map((item) => {
             const active = route === item.path;
@@ -78,7 +78,7 @@ export function TopNavbar({
                 key={item.path}
                 type="button"
                 onClick={() => onNavigate(item.path)}
-                className={`px-3.5 py-1.5 rounded-full font-sans text-[14px] font-semibold border-[1.5px] transition-all ${
+                className={`px-3.5 py-1.5 rounded-full font-display text-[15px] font-bold border-[1.5px] transition-all ${
                   active
                     ? "bg-pastel-yellow border-ink shadow-pixel-sm text-ink"
                     : "border-transparent text-ink hover:border-ink hover:bg-white"
@@ -117,7 +117,7 @@ export function TopNavbar({
                 className="flex items-center gap-2 bg-white border-[1.5px] border-ink rounded-full pl-1 pr-3 py-0.5 shadow-pixel-sm hover:bg-cream-50"
               >
                 <PixelAvatar avatarId={avatarId} size={30} />
-                <span className="hidden sm:inline font-sans text-[14px] font-semibold truncate max-w-[110px]">
+                <span className="hidden sm:inline font-display text-sm font-bold truncate max-w-[110px]">
                   {user.full_name.split(" ")[0]}
                 </span>
               </button>
@@ -125,7 +125,7 @@ export function TopNavbar({
               <button
                 type="button"
                 onClick={() => onNavigate("/profile")}
-                className={`hidden md:inline-block px-3 py-1.5 rounded-full font-sans text-[14px] font-semibold border-[1.5px] ${
+                className={`hidden md:inline-block px-3 py-1.5 rounded-full font-display text-[14px] font-bold border-[1.5px] ${
                   route === "/profile"
                     ? "bg-pastel-blue border-ink"
                     : "bg-white border-ink hover:bg-pastel-yellow"

@@ -1,9 +1,9 @@
 {
   "app": {
     "brand": "SISKANRI",
-    "tagline": "HOSTEL ISSUE COMMAND CENTER",
-    "demoBadge": "SANDBOX PREVIEW",
-    "liveBadge": "FASTAPI LIVE"
+    "tagline": "CHITKARA HOSTEL CARE",
+    "demoBadge": "PREVIEW",
+    "liveBadge": "LIVE"
   },
   "nav": {
     "home": "Home",
@@ -19,30 +19,33 @@
     "logout": "Sign Out"
   },
   "consent": {
-    "title": "REGIONAL LANGUAGE DETECTED",
-    "prompt": "Detected location: {{state}}. Would you like to switch Siskanri to {{native}} ({{langName}})?",
-    "yesSwitch": "Yes, Switch",
-    "keepEnglish": "Keep English",
-    "detectBtn": "Detect State"
+    "title": "REGIONAL LANGUAGE AVAILABLE",
+    "prompt": "Looks like you're in {{state}} — switch to {{native}}?",
+    "yesSwitch": "Switch",
+    "keepEnglish": "Stay in English",
+    "detectBtn": "Detect my region"
   },
   "landing": {
-    "eyebrow": "SHARED HOSTEL INFRASTRUCTURE OPS",
-    "heroTitle": "PIXEL-SHARP HOSTEL REPAIR TRIAGE.",
-    "heroSubtitle": "Students report by voice or text, dedupe shared grievances with +1 impact voting, and force student-verified closure before tickets ever close.",
-    "ctaStart": "ENTER COMMAND PORTAL",
-    "ctaDemo": "TRY LIVE SANDBOX",
-    "statPriority": "(I × S) + A LIVE FORMULA",
-    "statWorkflow": "7-STATE ACCOUNTABLE LIFECYCLE",
-    "statVoice": "WHISPER VOICE + IRIS AI BUILT IN",
+    "eyebrow": "CHITKARA HOSTEL CARE",
+    "heroTitle": "NO MORE \"WE'LL LOOK INTO IT.\"",
+    "heroSubtitle": "Report a hostel issue by voice or text, back up problems already flagged on your floor, and confirm when the fix is actually done.",
+    "ctaStart": "REPORT AN ISSUE →",
+    "ctaDemo": "VIEW OPEN ISSUES",
+    "bentoUrgentTitle": "URGENT FIRST",
+    "bentoUrgentDesc": "Issues affecting more students automatically climb to the top of the list.",
+    "bentoCampusTitle": "BUILT FOR CHITKARA",
+    "bentoCampusDesc": "Covers every hostel across Punjab (Rajpura) & HP (Baddi) campuses.",
+    "bentoVoiceTitle": "SPEAK IT, DON'T TYPE IT",
+    "bentoVoiceDesc": "Report in Hindi, Punjabi, Tamil, or English. Iris fills the details for you and checks if someone on your floor already reported it.",
     "bentoStudentsTitle": "For Students",
-    "bentoStudentsDesc": "Report in seconds with Whisper mic auto-fill, join nearby shared tickets (+1), and verify repairs yourself.",
+    "bentoStudentsDesc": "Flag a broken fan, leak, or Wi-Fi drop in seconds, upvote floor issues, and sign off once it's really fixed.",
     "bentoWardensTitle": "For Wardens",
-    "bentoWardensDesc": "Live (I × S) + A queue ranking, side-by-side duplicate merge, staff dispatch, and severity weight sliders.",
+    "bentoWardensDesc": "See what needs attention first, merge repeat reports, and send the right technician in one click.",
     "bentoStaffTitle": "For Staff",
-    "bentoStaffDesc": "Clear neo-brutalist job queue with evidence upload gates so work is never closed without proof."
+    "bentoStaffDesc": "Get exact room locations for every job and snap a quick photo once the repair is done."
   },
   "auth": {
-    "loginTitle": "COMMAND ACCESS LOGIN",
+    "loginTitle": "HOSTEL PORTAL LOGIN",
     "registerTitle": "STUDENT SIGN UP",
     "email": "Institute Email",
     "password": "Password",
@@ -51,20 +54,20 @@
     "block": "Block",
     "room": "Room Number",
     "avatarSelect": "Choose Pixel Avatar",
-    "submitLogin": "ENTER PORTAL",
+    "submitLogin": "LOG IN",
     "submitRegister": "CREATE ACCOUNT",
-    "quickDemo": "QUICK DEMO LOGIN"
+    "quickDemo": "QUICK PORTAL PREVIEW"
   },
   "student": {
     "nearbyTitle": "NEARBY HOSTEL ISSUE FEED",
     "reportTitle": "REPORT NEW ISSUE",
     "myReportsTitle": "MY REPORTED & BACKED ISSUES",
-    "voiceReportBtn": "VOICE REPORT (WHISPER)",
+    "voiceReportBtn": "SPEAK YOUR ISSUE",
     "recording": "LISTENING... TAP TO STOP",
-    "checkDupBtn": "SCAN SIMILAR ISSUES",
-    "submitIssueBtn": "SUBMIT GRIEVANCE",
+    "checkDupBtn": "CHECK SIMILAR REPORTS",
+    "submitIssueBtn": "SUBMIT REPORT",
     "affectsMeToo": "Affects Me Too (+1)",
-    "impactJoined": "Joined (+1)",
+    "impactJoined": "Backed (+1)",
     "confirmFix": "Confirm Fix",
     "reopenIssue": "Reopen Issue",
     "searchPlaceholder": "Search title, room, category..."
@@ -72,33 +75,33 @@
   "warden": {
     "commandTitle": "WARDEN COMMAND CENTER",
     "queueTitle": "PRIORITY QUEUE",
-    "duplicatesTitle": "DUPLICATE RADAR",
-    "weightsTitle": "SEVERITY & AGING WEIGHTS",
-    "analyticsTitle": "HOSTEL TELEMETRY",
-    "assignStaff": "Dispatch Staff",
+    "duplicatesTitle": "REPEAT REPORTS",
+    "weightsTitle": "CATEGORY PRIORITIES",
+    "analyticsTitle": "HOSTEL SUMMARY",
+    "assignStaff": "Assign Technician",
     "moveToReview": "Mark In Review",
-    "mergeDuplicate": "Merge Into Parent",
+    "mergeDuplicate": "Merge Repeat",
     "dismissDuplicate": "Keep Separate",
-    "openQueueKpi": "Open Queue",
+    "openQueueKpi": "Open Issues",
     "awaitingKpi": "Awaiting Verify",
-    "mttrKpi": "Mean TTR (hrs)",
-    "passRateKpi": "Verify Pass %"
+    "mttrKpi": "Avg Fix (hrs)",
+    "passRateKpi": "Verified Fix %"
   },
   "staff": {
-    "boardTitle": "MAINTENANCE STAFF JOB BOARD",
+    "boardTitle": "MAINTENANCE JOB BOARD",
     "assignedJobs": "Assigned Jobs",
     "startWork": "Start Repair",
-    "uploadEvidence": "Upload Evidence",
-    "markComplete": "Request Verification",
+    "uploadEvidence": "Upload Photo / Note",
+    "markComplete": "Mark Repaired",
     "evidenceNotes": "Repair notes (required before completion)"
   },
   "iris": {
     "fabLabel": "Ask Iris",
-    "title": "IRIS // HOSTEL AI COPILOT",
-    "subtitle": "Domain-locked to hostel maintenance & Siskanri ops",
-    "placeholder": "Ask Iris about priority scores, open tickets, or repairs...",
+    "title": "IRIS // HOSTEL HELPER",
+    "subtitle": "Ask about open hostel repairs or how reporting works",
+    "placeholder": "Ask Iris about hostel issues, floor status, or repairs...",
     "send": "Send",
-    "chipScore": "Explain (I×S)+A",
+    "chipScore": "How priority works",
     "chipUrgent": "Urgent issues?",
     "chipVerify": "How to verify?"
   },
@@ -109,6 +112,7 @@
     "IN_PROGRESS": "IN PROGRESS",
     "AWAITING_VERIFICATION": "AWAITING VERIFY",
     "RESOLVED": "RESOLVED",
-    "REOPENED": "REOPENED"
+    "REOPENED": "REOPENED",
+    "MERGED": "MERGED"
   }
 }

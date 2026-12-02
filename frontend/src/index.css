@@ -15,21 +15,16 @@
     line-height: 1.6;
   }
 
-  /* Strict Pixel Display ONLY for major page headings h1, h2 */
+  /* Balanced Pixelify Sans for logo, h1, h2, h3 section headings */
   h1,
-  h2 {
-    font-family: "Pixelify Sans", "Silkscreen", "Noto Sans Devanagari",
+  h2,
+  h3 {
+    font-family: "Pixelify Sans", "Noto Sans Devanagari",
       "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Telugu",
       "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada",
       "Noto Sans Malayalam", sans-serif;
     letter-spacing: -0.01em;
     line-height: 1.25;
-  }
-
-  h3,
-  h4 {
-    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    line-height: 1.35;
   }
 
   p,
@@ -38,8 +33,8 @@
   input,
   select,
   textarea,
-  button,
-  table {
+  td,
+  th {
     font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari",
       "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Telugu",
       "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada",
@@ -57,9 +52,9 @@
     box-shadow: 5px 5px 0px #111827;
   }
 
-  /* Clean high-legibility UI buttons; short <=2 word CTA can opt into font-display if needed */
+  /* Primary CTA buttons use crisp Pixelify Sans display voice */
   .pixel-btn {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-ink font-sans text-[15px] font-semibold px-4 py-2.5 rounded-full shadow-pixel-sm transition-all duration-75 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 border-2 border-ink font-display text-[15px] font-bold px-4 py-2.5 rounded-full shadow-pixel-sm transition-all duration-75 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .pixel-btn:hover:not(:disabled) {
@@ -72,7 +67,6 @@
     box-shadow: 0px 0px 0px #111827;
   }
 
-  /* Softened 1.5px borders on inputs so dense forms breathe cleanly */
   .pixel-input {
     @apply w-full bg-white border-[1.5px] border-ink rounded-lg px-3.5 py-2.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-pastel-yellow focus:bg-cream-50;
   }

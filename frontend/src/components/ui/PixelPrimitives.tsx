@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { IssueStatus, ScoreBreakdown } from "../../api/types";
@@ -84,10 +85,10 @@ const STATUS_STYLE: Record<IssueStatus, string> = {
   IN_PROGRESS: "bg-skyhalftone text-white",
   AWAITING_VERIFICATION: "bg-pastel-coral text-white",
   RESOLVED: "bg-pastel-mint text-ink",
-  REOPENED: "bg-pastel-coral text-white"
+  REOPENED: "bg-pastel-coral text-white",
+  MERGED: "bg-cream-300 text-ink"
 };
 
-/** Short 1-2 word pixel status badge matching strict typography hierarchy. */
 export function StatusBadge({ status }: { status: IssueStatus }) {
   const { t } = useTranslation();
   return (
@@ -96,6 +97,32 @@ export function StatusBadge({ status }: { status: IssueStatus }) {
     >
       <span className="h-2 w-2 bg-current border border-ink inline-block" />
       {t(`status.${status}`, status)}
+    </span>
+  );
+}
+
+/** Feature 2: High-contrast OVERDUE badge or remaining SLA timer chip. */
+export function SlaBadge({
+  isOverdue,
+  remainingHours,
+  status
+}: {
+  isOverdue?: boolean;
+  remainingHours?: number;
+  status?: IssueStatus;
+}) {
+  if (status === "RESOLVED" || status === "MERGED" || remainingHours === undefined) return null;
+  if (isOverdue || remainingHours < 0) {
+    return (
+      <span className="inline-flex items-center gap-1 bg-pastel-coral text-white border-[1.5px] border-ink rounded px-2.5 py-0.5 font-display text-xs font-bold shadow-pixel-sm animate-pulse">
+        OVERDUE ({Math.abs(remainingHours).toFixed(1)}h)
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 bg-cream-100 text-ink border-[1.5px] border-ink rounded px-2 py-0.5 font-mono text-xs font-bold">
+      <Clock className="w-3 h-3" />
+      SLA {remainingHours.toFixed(1)}h
     </span>
   );
 }
@@ -111,7 +138,7 @@ export function ScoreBreakdownChip({
   if (compact) {
     return (
       <span
-        className="inline-flex items-center gap-1.5 bg-pastel-yellow border-[1.5px] border-ink rounded px-2.5 py-0.5 font-mono text-xs font-bold shadow-pixel-sm text-ink"
+        className="inline-flex items-center gap-1.5 bg-pastel-yellow border-[1.5px] border-ink rounded px-2.5 py-0.5 font-display text-xs font-bold shadow-pixel-sm text-ink"
         title={`(I ${score.impact_count} × S ${score.severity_weight}) + Age ${score.age_component}`}
       >
         <span>PTS {score.total_score.toFixed(1)}</span>
@@ -124,7 +151,7 @@ export function ScoreBreakdownChip({
         <span className="font-bold">
           PRIORITY = ({score.impact_count} × {score.severity_weight}) + {score.age_component.toFixed(2)}
         </span>
-        <span className="bg-pastel-yellow border-[1.5px] border-ink px-2.5 py-0.5 rounded font-bold text-sm">
+        <span className="bg-pastel-yellow border-[1.5px] border-ink px-2.5 py-0.5 rounded font-display font-bold text-sm">
           {score.total_score.toFixed(2)}
         </span>
       </div>

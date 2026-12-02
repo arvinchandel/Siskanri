@@ -2,7 +2,9 @@ import {
   BarChart3,
   CalendarDays,
   CopyCheck,
+  Download,
   LayoutDashboard,
+  QrCode,
   SlidersHorizontal,
   UserCheck
 } from "lucide-react";
@@ -19,13 +21,16 @@ import {
   useStaffListQuery,
   useTriageQueueQuery
 } from "../api/hooks";
+import { siskanriApi } from "../api/siskanriApi";
 import type { IssueSummaryOut } from "../api/types";
 import {
   PixelButton,
   PixelCard,
   ScoreBreakdownChip,
+  SlaBadge,
   StatusBadge
 } from "../components/ui/PixelPrimitives";
+import { FloorQrModal } from "../components/warden/FloorQrModal";
 import {
   CHITKARA_CAMPUSES,
   resolveCampusIdFromBackendString,
@@ -47,6 +52,8 @@ export function WardenDashboardPage({
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [staffSelection, setStaffSelection] = useState<Record<number, number>>({});
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
@@ -97,10 +104,33 @@ export function WardenDashboardPage({
     }
   }
 
+  async function handleExportCsv() {
+    setErr("");
+    setExportingCsv(true);
+    try {
+      const numericCampus =
+        campusScope === "ALL" ? undefined : campusScope === "chitkara-hp" ? 2 : 1;
+      const csvText = await siskanriApi.exportAnalyticsCsv(numericCampus);
+      const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "siskanri-monthly-report.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setMsg("Downloaded monthly hostel SLA & metrics CSV report.");
+    } catch (e) {
+      setErr(extractApiError(e));
+    } finally {
+      setExportingCsv(false);
+    }
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Column 1: Dark Left Command Sidebar */}
         <aside className="lg:col-span-2 bg-ink text-cream-50 border-2 border-ink rounded-2xl shadow-pixel p-4 space-y-2">
           <div className="font-mono text-xs text-pastel-yellow font-bold tracking-wider pb-2 border-b border-white/20">
             WARDEN OPS
@@ -125,7 +155,7 @@ export function WardenDashboardPage({
                 key={nav.id}
                 type="button"
                 onClick={() => setSection(nav.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-sans text-sm font-semibold text-left transition-all ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-display text-sm font-bold text-left transition-all ${
                   active
                     ? "bg-pastel-yellow text-ink border-2 border-white shadow-pixel-sm"
                     : "text-cream-100 hover:bg-white/10"
@@ -138,7 +168,6 @@ export function WardenDashboardPage({
           })}
         </aside>
 
-        {/* Column 2: Main KPI Grid + Split Priority Workspace */}
         <main className="lg:col-span-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -146,44 +175,57 @@ export function WardenDashboardPage({
                 {t("warden.commandTitle")}
               </h1>
               <p className="text-[15px] text-ink-muted">
-                Live (I × S) + A ranking filtered by Chitkara campus.
+                Live (I × S) + A MySQL priority view with SLA timers &amp; workload balance.
               </p>
             </div>
 
-            <select
-              value={campusScope}
-              onChange={(e) => setCampusScope(e.target.value as CampusId | "ALL")}
-              className="pixel-input w-auto text-sm font-semibold py-2"
-            >
-              <option value="ALL">All Chitkara Campuses</option>
-              {CHITKARA_CAMPUSES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.shortName}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={campusScope}
+                onChange={(e) => setCampusScope(e.target.value as CampusId | "ALL")}
+                className="pixel-input w-auto text-sm font-semibold py-2"
+              >
+                <option value="ALL">All Chitkara Campuses</option>
+                {CHITKARA_CAMPUSES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.shortName}
+                  </option>
+                ))}
+              </select>
+              <PixelButton variant="white" size="sm" onClick={() => setQrModalOpen(true)}>
+                <QrCode className="w-4 h-4" /> Generate Floor QR
+              </PixelButton>
+              <PixelButton
+                variant="yellow"
+                size="sm"
+                disabled={exportingCsv}
+                onClick={handleExportCsv}
+              >
+                <Download className="w-4 h-4" /> {exportingCsv ? "Exporting..." : "Export CSV"}
+              </PixelButton>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <PixelCard tone="yellow" className="p-4">
               <div className="text-xs font-bold uppercase text-ink">{t("warden.openQueueKpi")}</div>
-              <div className="font-display text-2xl font-bold mt-1.5">{items.length}</div>
+              <div className="font-display text-3xl font-bold mt-1">{items.length}</div>
             </PixelCard>
             <PixelCard tone="pink" className="p-4">
               <div className="text-xs font-bold uppercase text-ink">{t("warden.awaitingKpi")}</div>
-              <div className="font-display text-2xl font-bold mt-1.5">
+              <div className="font-display text-3xl font-bold mt-1">
                 {analytics?.awaiting_verification_count ?? 0}
               </div>
             </PixelCard>
             <PixelCard tone="sage" className="p-4">
               <div className="text-xs font-bold uppercase text-ink">{t("warden.mttrKpi")}</div>
-              <div className="font-display text-2xl font-bold mt-1.5">
+              <div className="font-display text-3xl font-bold mt-1">
                 {analytics?.mean_time_to_resolution_hours ?? "—"}
               </div>
             </PixelCard>
             <PixelCard tone="blue" className="p-4">
               <div className="text-xs font-bold uppercase text-ink">{t("warden.passRateKpi")}</div>
-              <div className="font-display text-2xl font-bold mt-1.5">
+              <div className="font-display text-3xl font-bold mt-1">
                 {analytics ? `${(analytics.verification_pass_rate * 100).toFixed(0)}%` : "—"}
               </div>
             </PixelCard>
@@ -241,11 +283,18 @@ export function WardenDashboardPage({
                             <span className="font-mono text-xs font-bold">#{iss.id} · {iss.category_name}</span>
                             <ScoreBreakdownChip score={iss.score} compact />
                           </div>
-                          <div className="text-[15px] font-bold text-ink line-clamp-1">
+                          <div className="font-display text-base font-bold text-ink line-clamp-1">
                             {iss.title}
                           </div>
-                          <div className="mt-2 flex items-center justify-between gap-2">
-                            <StatusBadge status={iss.status} />
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <StatusBadge status={iss.status} />
+                              <SlaBadge
+                                isOverdue={iss.is_overdue}
+                                remainingHours={iss.sla_remaining_hours}
+                                status={iss.status}
+                              />
+                            </div>
                             <span className="text-xs font-mono text-ink-soft truncate">
                               {iss.hostel_name}
                             </span>
@@ -258,10 +307,17 @@ export function WardenDashboardPage({
                   <div className="md:col-span-6">
                     {activeIssue ? (
                       <PixelCard tone="pink" className="space-y-3.5 p-5">
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-bold bg-white border border-ink px-2 py-0.5 rounded">
-                            ISSUE #{activeIssue.id}
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-bold bg-white border border-ink px-2 py-0.5 rounded">
+                              ISSUE #{activeIssue.id}
+                            </span>
+                            <SlaBadge
+                              isOverdue={activeIssue.is_overdue}
+                              remainingHours={activeIssue.sla_remaining_hours}
+                              status={activeIssue.status}
+                            />
+                          </div>
                           <button
                             type="button"
                             onClick={() => onInspect(activeIssue.id)}
@@ -271,10 +327,12 @@ export function WardenDashboardPage({
                           </button>
                         </div>
 
-                        <h3 className="text-lg font-bold text-ink">{activeIssue.title}</h3>
+                        <h3 className="font-display text-lg font-bold text-ink">{activeIssue.title}</h3>
                         <p className="text-[15px] text-ink">{activeIssue.description}</p>
                         <div className="text-xs font-mono text-ink-muted">
-                          {activeIssue.hostel_name} · {activeIssue.block_name}
+                          {activeIssue.hostel_name} · {activeIssue.block_name} · Reporter:{" "}
+                          {activeIssue.reporter_name || "Resident"} ({activeIssue.room_or_location})
+                          {activeIssue.is_anonymous_to_staff && " · [Staff-Masked]"}
                         </div>
                         <ScoreBreakdownChip score={activeIssue.score} />
 
@@ -296,7 +354,7 @@ export function WardenDashboardPage({
                         {activeIssue.status !== "RESOLVED" && (
                           <div className="bg-white border-[1.5px] border-ink rounded-lg p-3 space-y-2.5">
                             <label className="block text-sm font-semibold text-ink">
-                              Dispatch Maintenance Staff
+                              Dispatch Maintenance Staff (Live Workload)
                             </label>
                             <div className="flex gap-2">
                               <select
@@ -311,7 +369,7 @@ export function WardenDashboardPage({
                               >
                                 {staff.map((s) => (
                                   <option key={s.id} value={s.id}>
-                                    {s.full_name}
+                                    {s.full_name} ({s.active_ticket_count} active)
                                   </option>
                                 ))}
                               </select>
@@ -328,7 +386,7 @@ export function WardenDashboardPage({
                                   }
                                 }}
                               >
-                                <UserCheck className="w-4 h-4" /> Assign
+                                <UserCheck className="w-4 h-4" /> Assign Staff
                               </PixelButton>
                             </div>
                           </div>
@@ -455,7 +513,7 @@ export function WardenDashboardPage({
               </PixelCard>
 
               <PixelCard tone="cream" className="space-y-3 p-6">
-                <h3 className="text-base font-bold">Category Severity Weights (S)</h3>
+                <h3 className="font-display text-base font-bold">Category Severity Weights (S) &amp; SLA</h3>
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
@@ -466,6 +524,9 @@ export function WardenDashboardPage({
                       <div className="text-sm text-ink-muted">{cat.description}</div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold bg-cream-100 border border-ink px-2 py-0.5 rounded">
+                        SLA {cat.sla_hours ?? 12}h
+                      </span>
                       <span className="font-mono text-sm font-bold">S = {cat.severity_weight}</span>
                       <PixelButton
                         variant="white"
@@ -525,13 +586,12 @@ export function WardenDashboardPage({
           )}
         </main>
 
-        {/* Column 3: Right Calendar & Activity Timeline */}
         <aside className="lg:col-span-3 space-y-4">
           <PixelCard tone="white" className="p-5">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold flex items-center gap-1.5">
+              <h3 className="font-display text-sm font-bold flex items-center gap-1.5">
                 <CalendarDays className="w-4 h-4" /> SLA Calendar
-              </span>
+              </h3>
               <span className="bg-pastel-pink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-display font-bold">
                 LIVE SHIFT
               </span>
@@ -558,7 +618,7 @@ export function WardenDashboardPage({
           </PixelCard>
 
           <PixelCard tone="cream" className="space-y-3 p-5">
-            <h3 className="text-sm font-bold uppercase">Today's Triage Stream</h3>
+            <h3 className="font-display text-sm font-bold uppercase">Today's Triage Stream</h3>
             <div className="space-y-2.5">
               {items.slice(0, 4).map((iss) => (
                 <div
@@ -580,6 +640,10 @@ export function WardenDashboardPage({
           </PixelCard>
         </aside>
       </div>
+
+      {qrModalOpen && (
+        <FloorQrModal defaultCampusId={activeCampusId} onClose={() => setQrModalOpen(false)} />
+      )}
     </div>
   );
 }
