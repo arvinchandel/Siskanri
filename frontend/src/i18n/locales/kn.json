@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "ಮುಖಪುಟ",
+    "studentPortal": "ವಿದ್ಯಾರ್ಥಿ ಫೀಡ್",
+    "reportIssue": "ದೂರು ದಾಖಲಿಸಿ",
+    "myReports": "ನನ್ನ ದೂರುಗಳು",
+    "wardenDesk": "ವಾರ್ಡನ್ ಟ್ರಯಾಜ್",
+    "staffBoard": "ಸಿಬ್ಬಂದಿ ಬೋರ್ಡ್",
+    "notifications": "ಸೂಚನೆಗಳು",
+    "profile": "ಪ್ರೊಫೈಲ್",
+    "login": "ಲಾಗಿನ್",
+    "register": "ನೋಂದಣಿ",
+    "logout": "ಸೈನ್ ಔಟ್"
+  },
+  "consent": {
+    "title": "ಪ್ರಾದೇಶಿಕ ಭಾಷೆ ಪತ್ತೆಯಾಗಿದೆ",
+    "prompt": "ಪತ್ತೆಯಾದ ಸ್ಥಳ: {{state}}. ಸಿಸ್ಕಾನರಿಯನ್ನು {{native}} ({{langName}}) ಗೆ ಬದಲಾಯಿಸಬೇಕೇ?",
+    "yesSwitch": "ಹೌದು, ಬದಲಾಯಿಸಿ",
+    "keepEnglish": "ಇಂಗ್ಲಿಷ್ ಇರಿಸಿ"
+  },
+  "student": {
+    "affectsMeToo": "ನನಗೂ ತೊಂದರೆಯಾಗುತ್ತಿದೆ (+1)",
+    "confirmFix": "ದುರಸ್ತಿ ದೃಢೀಕರಿಸಿ",
+    "reopenIssue": "ಮತ್ತೆ ತೆರೆಯಿರಿ"
+  },
+  "iris": { "fabLabel": "ಐರಿಸ್‌ಗೆ ಕೇಳಿ" }
+}

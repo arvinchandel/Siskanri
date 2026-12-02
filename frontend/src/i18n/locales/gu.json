@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "હોમ",
+    "studentPortal": "વિદ્યાર્થી ફીડ",
+    "reportIssue": "ફરિયાદ નોંધાવો",
+    "myReports": "મારી ફરિયાદો",
+    "wardenDesk": "વોર્ડન ટ્રાયએજ",
+    "staffBoard": "સ્ટાફ બોર્ડ",
+    "notifications": "સૂચનાઓ",
+    "profile": "પ્રોફાઇલ",
+    "login": "લૉગ ઇન",
+    "register": "નોંધણી",
+    "logout": "સાઇન આઉટ"
+  },
+  "consent": {
+    "title": "પ્રાદેશિક ભાષા મળી",
+    "prompt": "શોધાયેલ સ્થાન: {{state}}. શું તમે સિસ્કાનરી {{native}} ({{langName}}) માં બદલવા માંગો છો?",
+    "yesSwitch": "હા, બદલો",
+    "keepEnglish": "અંગ્રેજી રાખો"
+  },
+  "student": {
+    "affectsMeToo": "મને પણ અસર થાય છે (+1)",
+    "confirmFix": "સમારકામની પુષ્ટિ કરો",
+    "reopenIssue": "ફરી ખોલો"
+  },
+  "iris": { "fabLabel": "આઇરિસને પૂછો" }
+}

@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "ഹോം",
+    "studentPortal": "വിദ്യാർത്ഥി ഫീഡ്",
+    "reportIssue": "പരാതി നൽകുക",
+    "myReports": "എന്റെ പരാതികൾ",
+    "wardenDesk": "വാർഡൻ ട്രയാജ്",
+    "staffBoard": "സ്റ്റാഫ് ബോർഡ്",
+    "notifications": "അറിയിപ്പുകൾ",
+    "profile": "പ്രൊഫൈൽ",
+    "login": "ലോഗിൻ",
+    "register": "രജിസ്റ്റർ",
+    "logout": "സൈൻ ഔട്ട്"
+  },
+  "consent": {
+    "title": "പ്രാദേശിക ഭാഷ കണ്ടെത്തി",
+    "prompt": "കണ്ടെത്തിയ സ്ഥലം: {{state}}. സിസ്കാൻറി {{native}} ({{langName}}) ഭാഷയിലേക്ക് മാറ്റണോ?",
+    "yesSwitch": "അതെ, മാറ്റുക",
+    "keepEnglish": "ഇംഗ്ലീഷ് തുടരുക"
+  },
+  "student": {
+    "affectsMeToo": "എന്നെയും ബാധിക്കുന്നു (+1)",
+    "confirmFix": "പരിഹാരം സ്ഥിരീകരിക്കുക",
+    "reopenIssue": "വീണ്ടും തുറക്കുക"
+  },
+  "iris": { "fabLabel": "ഐറിസിനോട് ചോദിക്കുക" }
+}

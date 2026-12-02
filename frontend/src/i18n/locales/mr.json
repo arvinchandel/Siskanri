@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "मुख्यपृष्ठ",
+    "studentPortal": "विद्यार्थी फीड",
+    "reportIssue": "तक्रार नोंदवा",
+    "myReports": "माझ्या तक्रारी",
+    "wardenDesk": "वॉर्डन ट्रायएज",
+    "staffBoard": "स्टाफ बोर्ड",
+    "notifications": "सूचना",
+    "profile": "प्रोफाइल",
+    "login": "लॉग इन",
+    "register": "नोंदणी",
+    "logout": "साइन आउट"
+  },
+  "consent": {
+    "title": "प्रादेशिक भाषा आढळली",
+    "prompt": "आढळलेले ठिकाण: {{state}}. सिसकानरी {{native}} ({{langName}}) मध्ये बदलायचे का?",
+    "yesSwitch": "होय, बदला",
+    "keepEnglish": "इंग्रजी ठेवा"
+  },
+  "student": {
+    "affectsMeToo": "मलाही त्रास होत आहे (+1)",
+    "confirmFix": "दुरुस्तीची पुष्टी करा",
+    "reopenIssue": "पुन्हा उघडा"
+  },
+  "iris": { "fabLabel": "आयरिसला विचारा" }
+}

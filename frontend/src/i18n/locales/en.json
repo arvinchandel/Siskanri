@@ -1,0 +1,114 @@
+{
+  "app": {
+    "brand": "SISKANRI",
+    "tagline": "HOSTEL ISSUE COMMAND CENTER",
+    "demoBadge": "SANDBOX PREVIEW",
+    "liveBadge": "FASTAPI LIVE"
+  },
+  "nav": {
+    "home": "Home",
+    "studentPortal": "Student Feed",
+    "reportIssue": "Report Issue",
+    "myReports": "My Reports",
+    "wardenDesk": "Warden Triage",
+    "staffBoard": "Staff Board",
+    "notifications": "Alerts",
+    "profile": "Profile",
+    "login": "Log In",
+    "register": "Register",
+    "logout": "Sign Out"
+  },
+  "consent": {
+    "title": "REGIONAL LANGUAGE DETECTED",
+    "prompt": "Detected location: {{state}}. Would you like to switch Siskanri to {{native}} ({{langName}})?",
+    "yesSwitch": "Yes, Switch",
+    "keepEnglish": "Keep English",
+    "detectBtn": "Detect State"
+  },
+  "landing": {
+    "eyebrow": "SHARED HOSTEL INFRASTRUCTURE OPS",
+    "heroTitle": "PIXEL-SHARP HOSTEL REPAIR TRIAGE.",
+    "heroSubtitle": "Students report by voice or text, dedupe shared grievances with +1 impact voting, and force student-verified closure before tickets ever close.",
+    "ctaStart": "ENTER COMMAND PORTAL",
+    "ctaDemo": "TRY LIVE SANDBOX",
+    "statPriority": "(I × S) + A LIVE FORMULA",
+    "statWorkflow": "7-STATE ACCOUNTABLE LIFECYCLE",
+    "statVoice": "WHISPER VOICE + IRIS AI BUILT IN",
+    "bentoStudentsTitle": "For Students",
+    "bentoStudentsDesc": "Report in seconds with Whisper mic auto-fill, join nearby shared tickets (+1), and verify repairs yourself.",
+    "bentoWardensTitle": "For Wardens",
+    "bentoWardensDesc": "Live (I × S) + A queue ranking, side-by-side duplicate merge, staff dispatch, and severity weight sliders.",
+    "bentoStaffTitle": "For Staff",
+    "bentoStaffDesc": "Clear neo-brutalist job queue with evidence upload gates so work is never closed without proof."
+  },
+  "auth": {
+    "loginTitle": "COMMAND ACCESS LOGIN",
+    "registerTitle": "STUDENT SIGN UP",
+    "email": "Institute Email",
+    "password": "Password",
+    "fullName": "Full Name",
+    "hostel": "Hostel",
+    "block": "Block",
+    "room": "Room Number",
+    "avatarSelect": "Choose Pixel Avatar",
+    "submitLogin": "ENTER PORTAL",
+    "submitRegister": "CREATE ACCOUNT",
+    "quickDemo": "QUICK DEMO LOGIN"
+  },
+  "student": {
+    "nearbyTitle": "NEARBY HOSTEL ISSUE FEED",
+    "reportTitle": "REPORT NEW ISSUE",
+    "myReportsTitle": "MY REPORTED & BACKED ISSUES",
+    "voiceReportBtn": "VOICE REPORT (WHISPER)",
+    "recording": "LISTENING... TAP TO STOP",
+    "checkDupBtn": "SCAN SIMILAR ISSUES",
+    "submitIssueBtn": "SUBMIT GRIEVANCE",
+    "affectsMeToo": "Affects Me Too (+1)",
+    "impactJoined": "Joined (+1)",
+    "confirmFix": "Confirm Fix",
+    "reopenIssue": "Reopen Issue",
+    "searchPlaceholder": "Search title, room, category..."
+  },
+  "warden": {
+    "commandTitle": "WARDEN COMMAND CENTER",
+    "queueTitle": "PRIORITY QUEUE",
+    "duplicatesTitle": "DUPLICATE RADAR",
+    "weightsTitle": "SEVERITY & AGING WEIGHTS",
+    "analyticsTitle": "HOSTEL TELEMETRY",
+    "assignStaff": "Dispatch Staff",
+    "moveToReview": "Mark In Review",
+    "mergeDuplicate": "Merge Into Parent",
+    "dismissDuplicate": "Keep Separate",
+    "openQueueKpi": "Open Queue",
+    "awaitingKpi": "Awaiting Verify",
+    "mttrKpi": "Mean TTR (hrs)",
+    "passRateKpi": "Verify Pass %"
+  },
+  "staff": {
+    "boardTitle": "MAINTENANCE STAFF JOB BOARD",
+    "assignedJobs": "Assigned Jobs",
+    "startWork": "Start Repair",
+    "uploadEvidence": "Upload Evidence",
+    "markComplete": "Request Verification",
+    "evidenceNotes": "Repair notes (required before completion)"
+  },
+  "iris": {
+    "fabLabel": "Ask Iris",
+    "title": "IRIS // HOSTEL AI COPILOT",
+    "subtitle": "Domain-locked to hostel maintenance & Siskanri ops",
+    "placeholder": "Ask Iris about priority scores, open tickets, or repairs...",
+    "send": "Send",
+    "chipScore": "Explain (I×S)+A",
+    "chipUrgent": "Urgent issues?",
+    "chipVerify": "How to verify?"
+  },
+  "status": {
+    "OPEN": "OPEN",
+    "IN_REVIEW": "IN REVIEW",
+    "ASSIGNED": "ASSIGNED",
+    "IN_PROGRESS": "IN PROGRESS",
+    "AWAITING_VERIFICATION": "AWAITING VERIFY",
+    "RESOLVED": "RESOLVED",
+    "REOPENED": "REOPENED"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "app": { "tagline": "छात्रावास शिकायत कमांड सेंटर" },
+  "nav": {
+    "home": "होम",
+    "studentPortal": "छात्र फ़ीड",
+    "reportIssue": "शिकायत दर्ज करें",
+    "myReports": "मेरी शिकायतें",
+    "wardenDesk": "वार्डन ट्राइएज",
+    "staffBoard": "स्टाफ बोर्ड",
+    "notifications": "सूचनाएं",
+    "profile": "प्रोफ़ाइल",
+    "login": "लॉग इन",
+    "register": "रजिस्टर",
+    "logout": "साइन आउट"
+  },
+  "consent": {
+    "title": "क्षेत्रीय भाषा पहचानी गई",
+    "prompt": "पहचाना गया स्थान: {{state}}। क्या आप सिसकानरी को {{native}} ({{langName}}) में बदलना चाहते हैं?",
+    "yesSwitch": "हाँ, बदलें",
+    "keepEnglish": "अंग्रेज़ी रखें"
+  },
+  "landing": {
+    "heroTitle": "पिक्सेल-सटीक हॉस्टल रिपेयर ट्राइएज।",
+    "ctaStart": "कमांड पोर्टल खोलें",
+    "ctaDemo": "लाइव सैंडबॉक्स आज़माएं"
+  },
+  "student": {
+    "nearbyTitle": "नज़दीकी हॉस्टल शिकायत फ़ीड",
+    "reportTitle": "नई समस्या दर्ज करें",
+    "myReportsTitle": "मेरी दर्ज शिकायतें",
+    "voiceReportBtn": "आवाज़ से रिपोर्ट करें",
+    "affectsMeToo": "मुझे भी प्रभावित करता है (+1)",
+    "confirmFix": "मरम्मत की पुष्टि करें",
+    "reopenIssue": "पुनः खोलें"
+  },
+  "warden": { "commandTitle": "वार्डन कमांड सेंटर", "queueTitle": "प्राथमिकता कतार" },
+  "staff": { "boardTitle": "मेंटेनेंस स्टाफ जॉब बोर्ड", "startWork": "मरम्मत शुरू करें", "markComplete": "सत्यापन भेजें" },
+  "iris": { "fabLabel": "आइरिस से पूछें", "placeholder": "आइरिस से हॉस्टल मरम्मत या स्कोर के बारे में पूछें..." },
+  "status": {
+    "OPEN": "खुला",
+    "IN_REVIEW": "समीक्षा में",
+    "ASSIGNED": "नियुक्त",
+    "IN_PROGRESS": "प्रगति पर",
+    "AWAITING_VERIFICATION": "सत्यापन प्रतीक्षित",
+    "RESOLVED": "समाधान",
+    "REOPENED": "पुनः खुला"
+  }
+}

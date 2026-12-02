@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "হোম",
+    "studentPortal": "ছাত্র ফিড",
+    "reportIssue": "অভিযোগ জানান",
+    "myReports": "আমার রিপোর্ট",
+    "wardenDesk": "ওয়ার্ডেন ট্রায়াজ",
+    "staffBoard": "স্টাফ বোর্ড",
+    "notifications": "বিজ্ঞপ্তি",
+    "profile": "প্রোফাইল",
+    "login": "লগ ইন",
+    "register": "নিবন্ধন",
+    "logout": "সাইন আউট"
+  },
+  "consent": {
+    "title": "আঞ্চলিক ভাষা শনাক্ত হয়েছে",
+    "prompt": "শনাক্তকৃত অবস্থান: {{state}}। আপনি কি সিসকানরি {{native}} ({{langName}}) ভাষায় পরিবর্তন করতে চান?",
+    "yesSwitch": "হ্যাঁ, পরিবর্তন করুন",
+    "keepEnglish": "ইংরেজি রাখুন"
+  },
+  "student": {
+    "affectsMeToo": "আমাকেও প্রভাবিত করছে (+1)",
+    "confirmFix": "মেরামত নিশ্চিত করুন",
+    "reopenIssue": "পুনরায় খুলুন"
+  },
+  "iris": { "fabLabel": "আইরিসকে জিজ্ঞাসা করুন" }
+}
