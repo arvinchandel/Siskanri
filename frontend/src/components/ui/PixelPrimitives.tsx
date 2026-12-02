@@ -22,12 +22,12 @@ export function PixelCard({
   children,
   className = "",
   interactive = false,
-  tone = "cream",
+  tone = "white",
   ...rest
 }: PixelCardProps) {
   return (
     <div
-      className={`border-2 border-ink rounded-xl shadow-pixel p-4 sm:p-5 ${TONE_MAP[tone]} ${
+      className={`border-2 border-ink rounded-xl shadow-pixel p-6 ${TONE_MAP[tone]} ${
         interactive ? "pixel-card-interactive cursor-pointer" : ""
       } ${className}`}
       {...rest}
@@ -53,9 +53,9 @@ const BTN_VARIANT: Record<NonNullable<PixelButtonProps["variant"]>, string> = {
 };
 
 const BTN_SIZE: Record<NonNullable<PixelButtonProps["size"]>, string> = {
-  sm: "text-xs px-3 py-1.5",
-  md: "text-xs sm:text-sm px-4 py-2",
-  lg: "text-sm sm:text-base px-6 py-3"
+  sm: "text-[14px] px-3.5 py-1.5",
+  md: "text-[15px] px-4 py-2",
+  lg: "text-base px-6 py-3"
 };
 
 export function PixelButton({
@@ -87,11 +87,12 @@ const STATUS_STYLE: Record<IssueStatus, string> = {
   REOPENED: "bg-pastel-coral text-white"
 };
 
+/** Short 1-2 word pixel status badge matching strict typography hierarchy. */
 export function StatusBadge({ status }: { status: IssueStatus }) {
   const { t } = useTranslation();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border-2 border-ink rounded px-2 py-0.5 font-display text-[11px] font-bold shadow-pixel-sm uppercase tracking-tight ${STATUS_STYLE[status]}`}
+      className={`inline-flex items-center gap-1.5 border-[1.5px] border-ink rounded px-2.5 py-0.5 font-display text-xs font-bold shadow-pixel-sm uppercase tracking-wide ${STATUS_STYLE[status]}`}
     >
       <span className="h-2 w-2 bg-current border border-ink inline-block" />
       {t(`status.${status}`, status)}
@@ -110,7 +111,7 @@ export function ScoreBreakdownChip({
   if (compact) {
     return (
       <span
-        className="inline-flex items-center gap-1.5 bg-pastel-yellow border-2 border-ink rounded px-2 py-0.5 font-mono text-xs font-bold shadow-pixel-sm"
+        className="inline-flex items-center gap-1.5 bg-pastel-yellow border-[1.5px] border-ink rounded px-2.5 py-0.5 font-mono text-xs font-bold shadow-pixel-sm text-ink"
         title={`(I ${score.impact_count} × S ${score.severity_weight}) + Age ${score.age_component}`}
       >
         <span>PTS {score.total_score.toFixed(1)}</span>
@@ -118,16 +119,16 @@ export function ScoreBreakdownChip({
     );
   }
   return (
-    <div className="bg-cream-200 border-2 border-ink rounded-lg p-2.5 shadow-pixel-sm text-xs font-mono">
+    <div className="bg-cream-200 border-[1.5px] border-ink rounded-lg p-3 shadow-pixel-sm text-[13px] font-mono text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-display text-ink font-bold">
+        <span className="font-bold">
           PRIORITY = ({score.impact_count} × {score.severity_weight}) + {score.age_component.toFixed(2)}
         </span>
-        <span className="bg-pastel-yellow border-2 border-ink px-2 py-0.5 rounded font-bold text-sm">
+        <span className="bg-pastel-yellow border-[1.5px] border-ink px-2.5 py-0.5 rounded font-bold text-sm">
           {score.total_score.toFixed(2)}
         </span>
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-ink-muted">
+      <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-ink-muted">
         <span>Impact (I): {score.impact_count}</span>
         <span>Severity (S): {score.severity_weight}</span>
         <span>Age (A): {score.age_hours.toFixed(1)}h × {score.age_multiplier_per_hour}</span>
@@ -169,8 +170,8 @@ export function LifecycleStepper({ status }: { status: IssueStatus }) {
         );
       })}
       {status === "REOPENED" && (
-        <span className="text-[10px] font-display font-bold text-pastel-coral ml-1">
-          REOPENED!
+        <span className="text-xs font-display font-bold text-pastel-coral ml-1">
+          REOPENED
         </span>
       )}
     </div>

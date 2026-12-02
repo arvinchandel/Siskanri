@@ -39,36 +39,35 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
       <div>
-        <span className="font-mono text-xs bg-pastel-mint border border-ink px-2 py-0.5 rounded font-bold">
+        <span className="font-mono text-xs font-semibold bg-pastel-mint border border-ink px-2.5 py-0.5 rounded">
           MAINTENANCE JOB TERMINAL
         </span>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold mt-1">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink mt-1.5">
           {t("staff.boardTitle")}
         </h1>
       </div>
 
       {msg && (
-        <div className="bg-pastel-mint border-2 border-ink rounded-xl p-3 text-sm font-bold shadow-pixel-sm">
+        <div className="bg-pastel-mint border-2 border-ink rounded-xl p-3.5 text-[15px] font-semibold shadow-pixel-sm">
           {msg}
         </div>
       )}
       {err && (
-        <div className="bg-pastel-coral text-white border-2 border-ink rounded-xl p-3 text-sm font-bold shadow-pixel-sm">
+        <div className="bg-pastel-coral text-white border-2 border-ink rounded-xl p-3.5 text-[15px] font-semibold shadow-pixel-sm">
           {err}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Job Filters */}
-        <PixelCard tone="cream" className="lg:col-span-3 space-y-3">
-          <div className="flex items-center gap-2 font-display text-sm font-bold border-b-2 border-ink pb-2">
-            <Filter className="w-4 h-4" /> JOB FILTERS
+        <PixelCard tone="cream" className="lg:col-span-3 space-y-3 p-5">
+          <div className="flex items-center gap-2 text-[15px] font-bold border-b-2 border-ink pb-2.5">
+            <Filter className="w-4 h-4" /> Job Filters
           </div>
           {(["ALL", "ASSIGNED", "IN_PROGRESS", "AWAITING_VERIFICATION", "REOPENED"] as const).map(
             (st) => (
-              <label key={st} className="flex items-center gap-2 text-xs font-display font-bold cursor-pointer">
+              <label key={st} className="flex items-center gap-2 text-sm font-medium cursor-pointer">
                 <input
                   type="radio"
                   name="staffStatus"
@@ -81,7 +80,6 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
           )}
         </PixelCard>
 
-        {/* Job Cards */}
         <div className="lg:col-span-9 space-y-4">
           {isLoading ? (
             <PixelCard tone="white">Loading assigned jobs...</PixelCard>
@@ -94,7 +92,7 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
                 tone="white"
                 interactive
                 onClick={() => onInspect(tkt.id)}
-                className="space-y-3.5"
+                className="space-y-4 p-6"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -108,15 +106,15 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
                 </div>
 
                 <div>
-                  <h3 className="font-display text-lg font-bold">{tkt.title}</h3>
-                  <p className="text-sm text-ink-muted">{tkt.description}</p>
-                  <div className="text-xs font-mono text-ink-soft mt-1">
+                  <h3 className="text-lg font-bold text-ink">{tkt.title}</h3>
+                  <p className="text-[15px] text-ink-muted">{tkt.description}</p>
+                  <div className="text-xs font-mono text-ink-soft mt-1.5">
                     {tkt.hostel_name} · {tkt.block_name} · Floor {tkt.floor} · {tkt.room_or_location}
                   </div>
                 </div>
 
                 <div
-                  className="bg-cream-100 border-2 border-ink rounded-xl p-3 space-y-2.5"
+                  className="bg-cream-100 border-[1.5px] border-ink rounded-xl p-4 space-y-3"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {tkt.status === "ASSIGNED" && (
@@ -135,8 +133,8 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
                   )}
 
                   {(tkt.status === "ASSIGNED" || tkt.status === "IN_PROGRESS") && (
-                    <div className="space-y-2">
-                      <label className="block font-display text-xs font-bold">
+                    <div className="space-y-2.5">
+                      <label className="block text-sm font-semibold text-ink">
                         {t("staff.evidenceNotes")}
                       </label>
                       <textarea
@@ -146,9 +144,9 @@ export function StaffTerminalPage({ onInspect }: { onInspect: (issueId: number) 
                           setNotes((prev) => ({ ...prev, [tkt.id]: e.target.value }))
                         }
                         placeholder="Replaced valve, tested voltage / pressure..."
-                        className="pixel-input text-xs"
+                        className="pixel-input"
                       />
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <input
                           type="file"
                           onChange={(e) =>

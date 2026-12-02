@@ -11,9 +11,9 @@ export default {
           300: "#E4DEC9"
         },
         ink: {
-          DEFAULT: "#1A1A1A",
-          muted: "#4F4D46",
-          soft: "#767268"
+          DEFAULT: "#111827",
+          muted: "#374151",
+          soft: "#4B5563"
         },
         skyhalftone: {
           DEFAULT: "#1868C8",
@@ -27,12 +27,12 @@ export default {
           sage: "#A7BE73",
           mint: "#A8DF8E",
           blue: "#B4C8EE",
-          coral: "#F25F5C",
+          coral: "#E14D4A",
           amber: "#FCEB78"
         }
       },
       fontFamily: {
-        pixel: [
+        display: [
           '"Pixelify Sans"',
           '"Silkscreen"',
           '"Noto Sans Devanagari"',
@@ -45,24 +45,11 @@ export default {
           '"Noto Sans Malayalam"',
           "sans-serif"
         ],
-        display: [
-          '"Silkscreen"',
-          '"Pixelify Sans"',
-          '"Noto Sans Devanagari"',
-          '"Noto Sans Gurmukhi"',
-          '"Noto Sans Tamil"',
-          '"Noto Sans Telugu"',
-          '"Noto Sans Bengali"',
-          '"Noto Sans Gujarati"',
-          '"Noto Sans Kannada"',
-          '"Noto Sans Malayalam"',
-          "monospace"
-        ],
-        arcade: ['"Press Start 2P"', '"Silkscreen"', "monospace"],
-        mono: ['"JetBrains Mono"', '"Pixelify Sans"', "monospace"],
+        pixel: ['"Silkscreen"', '"Pixelify Sans"', "monospace"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
         sans: [
-          '"Pixelify Sans"',
-          '"Space Grotesk"',
+          '"Plus Jakarta Sans"',
+          '"Inter"',
           '"Noto Sans Devanagari"',
           '"Noto Sans Gurmukhi"',
           '"Noto Sans Tamil"',
@@ -71,16 +58,18 @@ export default {
           '"Noto Sans Gujarati"',
           '"Noto Sans Kannada"',
           '"Noto Sans Malayalam"',
+          "system-ui",
           "sans-serif"
         ]
       },
       boxShadow: {
-        pixel: "4px 4px 0px #1A1A1A",
-        "pixel-sm": "2px 2px 0px #1A1A1A",
-        "pixel-lg": "6px 6px 0px #1A1A1A",
+        pixel: "4px 4px 0px #111827",
+        "pixel-sm": "2px 2px 0px #111827",
+        "pixel-lg": "6px 6px 0px #111827",
         "pixel-white": "4px 4px 0px #FFFFFF"
       },
       borderWidth: {
+        1.5: "1.5px",
         2: "2px",
         3: "3px"
       }

@@ -10,6 +10,12 @@ import { AskIrisWidget } from "./components/iris/AskIrisWidget";
 import { IllustratedFooter } from "./components/layout/HalftoneSkyBanner";
 import { TopNavbar } from "./components/layout/TopNavbar";
 import { AvatarPickerModal, getStoredAvatarId } from "./components/ui/PixelAvatar";
+import {
+  ACTIVE_CAMPUS_STORAGE_KEY,
+  loadUserPrefs,
+  saveUserPrefs,
+  type CampusId
+} from "./data/campuses";
 import { AuthPage } from "./pages/AuthPage";
 import { LandingPage } from "./pages/LandingPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
@@ -34,6 +40,10 @@ export default function App() {
   const [user, setUser] = useState<UserResponse | null>(null);
   const [booting, setBooting] = useState(true);
   const [avatarId, setAvatarId] = useState<string>(getStoredAvatarId);
+  const [activeCampusId, setActiveCampusId] = useState<CampusId>(() => {
+    const saved = localStorage.getItem(ACTIVE_CAMPUS_STORAGE_KEY) as CampusId | null;
+    return saved === "chitkara-hp" ? "chitkara-hp" : loadUserPrefs().campusId;
+  });
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [inspectIssueId, setInspectIssueId] = useState<number | null>(null);
 
@@ -43,6 +53,12 @@ export default function App() {
   function navigate(path: string) {
     window.location.hash = `#${path}`;
     setRoute(path);
+  }
+
+  function handleCampusChange(nextCampusId: CampusId) {
+    setActiveCampusId(nextCampusId);
+    const prev = loadUserPrefs();
+    saveUserPrefs({ ...prev, campusId: nextCampusId });
   }
 
   useEffect(() => {
@@ -68,15 +84,17 @@ export default function App() {
     boot();
   }, []);
 
-  function handleAuthSuccess(res: TokenResponse) {
+  function handleAuthSuccess(res: TokenResponse, campusId?: CampusId) {
     localStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
+    if (campusId) handleCampusChange(campusId);
     setUser(res.user);
     navigate(defaultRouteForRole(res.user.role));
   }
 
-  async function handleQuickDemo(email: string) {
+  async function handleQuickDemo(email: string, campusId: CampusId = activeCampusId) {
+    handleCampusChange(campusId);
     const res = demoStore.enable(email);
-    handleAuthSuccess(res);
+    handleAuthSuccess(res, campusId);
   }
 
   function handleLogout() {
@@ -91,8 +109,8 @@ export default function App() {
     if (booting) {
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12">
-          <div className="pixel-card bg-white p-8 font-display text-center">
-            INITIALIZING SISKANRI COMMAND CENTER...
+          <div className="pixel-card bg-white p-8 font-semibold text-center">
+            Initializing Siskanri Command Center...
           </div>
         </div>
       );
@@ -104,7 +122,9 @@ export default function App() {
           <AuthPage
             mode="login"
             avatarId={avatarId}
+            activeCampusId={activeCampusId}
             onAvatarChange={setAvatarId}
+            onCampusChange={handleCampusChange}
             onAuthSuccess={handleAuthSuccess}
             onQuickDemo={handleQuickDemo}
             onNavigate={navigate}
@@ -116,7 +136,9 @@ export default function App() {
           <AuthPage
             mode="register"
             avatarId={avatarId}
+            activeCampusId={activeCampusId}
             onAvatarChange={setAvatarId}
+            onCampusChange={handleCampusChange}
             onAuthSuccess={handleAuthSuccess}
             onQuickDemo={handleQuickDemo}
             onNavigate={navigate}
@@ -125,6 +147,7 @@ export default function App() {
       }
       return (
         <LandingPage
+          activeCampusId={activeCampusId}
           onNavigate={navigate}
           onQuickDemo={handleQuickDemo}
           currentUserRole={user?.role}
@@ -141,7 +164,10 @@ export default function App() {
         <ProfilePage
           user={user}
           avatarId={avatarId}
-          onOpenAvatarModal={() => setAvatarModalOpen(true)}
+          activeCampusId={activeCampusId}
+          onAvatarChange={setAvatarId}
+          onCampusChange={handleCampusChange}
+          onUserUpdated={setUser}
           onSwitchDemoRole={handleQuickDemo}
           onLogout={handleLogout}
         />
@@ -153,13 +179,19 @@ export default function App() {
         return (
           <StudentPortalPage
             user={user}
+            activeCampusId={activeCampusId}
             activeTab="nearby"
             onNavigate={navigate}
             onInspect={setInspectIssueId}
           />
         );
       }
-      return <WardenDashboardPage onInspect={setInspectIssueId} />;
+      return (
+        <WardenDashboardPage
+          activeCampusId={activeCampusId}
+          onInspect={setInspectIssueId}
+        />
+      );
     }
 
     if (user.role === "STAFF" || route === "/maintenance") {
@@ -167,6 +199,7 @@ export default function App() {
         return (
           <StudentPortalPage
             user={user}
+            activeCampusId={activeCampusId}
             activeTab="nearby"
             onNavigate={navigate}
             onInspect={setInspectIssueId}
@@ -181,6 +214,7 @@ export default function App() {
     return (
       <StudentPortalPage
         user={user}
+        activeCampusId={activeCampusId}
         activeTab={tab}
         onNavigate={navigate}
         onInspect={setInspectIssueId}
@@ -195,6 +229,7 @@ export default function App() {
         route={route}
         unreadCount={unreadCount}
         avatarId={avatarId}
+        activeCampusId={activeCampusId}
         onNavigate={navigate}
         onLogout={handleLogout}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
@@ -202,7 +237,7 @@ export default function App() {
 
       <StateLangConsentBanner />
 
-      <main className="flex-1 pb-8">{renderView()}</main>
+      <main className="flex-1 pb-10">{renderView()}</main>
 
       <IllustratedFooter onNavigate={navigate} />
 

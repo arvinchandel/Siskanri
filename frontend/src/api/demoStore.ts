@@ -1,3 +1,8 @@
+import {
+  CHITKARA_HOSTELS,
+  getCampusConfig,
+  loadUserPrefs
+} from "../data/campuses";
 import { DEMO_EMAIL_STORAGE_KEY } from "./client";
 import type {
   AnalyticsOverviewResponse,
@@ -62,25 +67,18 @@ const DEMO_USERS: Record<string, UserResponse> = {
   }
 };
 
-const DEMO_HOSTELS: HostelResponse[] = [
-  {
-    id: 1,
-    code: "NH-A",
-    name: "Nilgiri Hall",
-    campus: "North Campus",
-    blocks: [
-      { id: 1, hostel_id: 1, name: "Block A", total_floors: 4 },
-      { id: 2, hostel_id: 1, name: "Block B", total_floors: 4 }
-    ]
-  },
-  {
-    id: 2,
-    code: "SH-C",
-    name: "Satpura Hall",
-    campus: "South Campus",
-    blocks: [{ id: 3, hostel_id: 2, name: "Block C", total_floors: 5 }]
-  }
-];
+const DEMO_HOSTELS: HostelResponse[] = CHITKARA_HOSTELS.map((h) => ({
+  id: h.id,
+  code: h.code,
+  name: h.name,
+  campus: getCampusConfig(h.campusId).backendCampusName,
+  blocks: h.blocks.map((b) => ({
+    id: b.id,
+    hostel_id: h.id,
+    name: b.name,
+    total_floors: b.total_floors
+  }))
+}));
 
 const DEMO_CATEGORIES: CategoryResponse[] = [
   {
@@ -127,27 +125,27 @@ const DEMO_CATEGORIES: CategoryResponse[] = [
 
 const DEMO_STAFF: StaffSummaryResponse[] = [
   { id: 4, full_name: "Ramesh Kumar (Electrician)", email: "ramesh.staff@siskanri.edu", hostel_id: 1 },
-  { id: 5, full_name: "Suresh Verma (Plumber)", email: "suresh.staff@siskanri.edu", hostel_id: 1 }
+  { id: 5, full_name: "Suresh Verma (Plumber)", email: "suresh.staff@siskanri.edu", hostel_id: 11 }
 ];
 
 let demoAgeMultiplier = 0.25;
 let demoDupThreshold = 0.35;
-let demoNextId = 104;
+let demoNextId = 105;
 
 const DEMO_ISSUES: IssueDetailOut[] = [
   {
     id: 101,
     hostel_id: 1,
-    hostel_name: "Nilgiri Hall",
+    hostel_name: "Marco Polo Hostel(Boys)",
     block_id: 1,
-    block_name: "Block A",
+    block_name: "Wing A",
     floor: 2,
     room_or_location: "Floor 2 Corridor & A-204",
     category_id: 1,
     category_name: "Electrical",
     title: "Floor 2 corridor MCB keeps tripping every evening",
     description:
-      "Main circuit breaker near room A-204 sparks and trips whenever geysers run concurrently, cutting corridor lights.",
+      "Main circuit breaker near room A-204 sparks and trips whenever geysers run concurrently, cutting corridor lights in Marco Polo Hostel(Boys).",
     status: "IN_REVIEW",
     impact_count: 6,
     score: {
@@ -177,16 +175,16 @@ const DEMO_ISSUES: IssueDetailOut[] = [
   },
   {
     id: 102,
-    hostel_id: 1,
-    hostel_name: "Nilgiri Hall",
-    block_id: 1,
-    block_name: "Block A",
+    hostel_id: 7,
+    hostel_name: "Nightingale Hostel",
+    block_id: 8,
+    block_name: "Wing N1",
     floor: 1,
     room_or_location: "West Wing Washroom",
     category_id: 2,
     category_name: "Plumbing",
     title: "Cold water pipe leaking under sink bay 2",
-    description: "PVC elbow joint drips continuously onto the washroom walkway, causing slippery floor.",
+    description: "PVC elbow joint drips continuously onto the washroom walkway in Nightingale Hostel, causing a slippery floor.",
     status: "AWAITING_VERIFICATION",
     impact_count: 4,
     score: {
@@ -202,7 +200,7 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     assigned_staff_name: "Ramesh Kumar (Electrician)",
     has_user_impact: false,
     is_own_report: true,
-    reporter_name: "Kaustubh Sharma",
+    reporter_name: "Ananya Verma",
     created_at: hoursAgoIso(9),
     updated_at: hoursAgoIso(0.5),
     resolved_at: null,
@@ -229,16 +227,16 @@ const DEMO_ISSUES: IssueDetailOut[] = [
   },
   {
     id: 103,
-    hostel_id: 1,
-    hostel_name: "Nilgiri Hall",
-    block_id: 2,
-    block_name: "Block B",
+    hostel_id: 11,
+    hostel_name: "Aryabhatta Hostel",
+    block_id: 12,
+    block_name: "Block H1",
     floor: 3,
-    room_or_location: "B-310 Reading Room",
+    room_or_location: "H1-310 Reading Lounge",
     category_id: 3,
     category_name: "Network / Wi-Fi",
-    title: "Access point AP-B3 blinking red, no DHCP lease",
-    description: "Students cannot connect laptops in Block B 3rd floor reading lounge since midnight.",
+    title: "Access point AP-H1 blinking red, no Wi-Fi in Baddi Wing",
+    description: "Students cannot connect laptops in Aryabhatta Hostel (Himachal Campus) 3rd floor reading lounge since midnight.",
     status: "ASSIGNED",
     impact_count: 5,
     score: {
@@ -254,7 +252,7 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     assigned_staff_name: "Ramesh Kumar (Electrician)",
     has_user_impact: false,
     is_own_report: false,
-    reporter_name: "Ananya Verma",
+    reporter_name: "Rohan Thakur",
     created_at: hoursAgoIso(11.2),
     updated_at: hoursAgoIso(1),
     resolved_at: null,
@@ -265,6 +263,44 @@ const DEMO_ISSUES: IssueDetailOut[] = [
       { id: 7, from_status: null, to_status: "OPEN", changed_by_id: 3, note: null, created_at: hoursAgoIso(11.2) },
       { id: 8, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, note: "Check PoE injector", created_at: hoursAgoIso(1) }
     ]
+  },
+  {
+    id: 104,
+    hostel_id: 14,
+    hostel_name: "Kalpana Chawla Hostel",
+    block_id: 16,
+    block_name: "Block K1",
+    floor: 2,
+    room_or_location: "K1-208 Hot Water Bay",
+    category_id: 2,
+    category_name: "Plumbing",
+    title: "Solar water heater pressure drop in morning hours",
+    description: "Outlet pressure drops significantly on 2nd floor showers between 7 AM and 8:30 AM.",
+    status: "OPEN",
+    impact_count: 4,
+    score: {
+      impact_count: 4,
+      severity_weight: 7.5,
+      age_hours: 5.0,
+      age_multiplier_per_hour: 0.25,
+      age_component: 1.25,
+      total_score: 31.25
+    },
+    reopen_count: 0,
+    assigned_staff_id: null,
+    assigned_staff_name: null,
+    has_user_impact: false,
+    is_own_report: false,
+    reporter_name: "Priya Chauhan",
+    created_at: hoursAgoIso(5),
+    updated_at: hoursAgoIso(1),
+    resolved_at: null,
+    merged_into_id: null,
+    evidence_items: [],
+    verifications: [],
+    status_history: [
+      { id: 9, from_status: null, to_status: "OPEN", changed_by_id: 6, note: "Reported at Baddi campus", created_at: hoursAgoIso(5) }
+    ]
   }
 ];
 
@@ -272,8 +308,8 @@ const DEMO_DUPLICATES: DuplicateSuggestionOut[] = [
   {
     id: 1,
     source_issue_id: 103,
-    source_title: "Access point AP-B3 blinking red, no DHCP lease",
-    source_description: "Block B 3rd floor reading room Wi-Fi down since midnight.",
+    source_title: "Access point AP-H1 blinking red, no Wi-Fi in Baddi Wing",
+    source_description: "Aryabhatta Hostel Block H1 3rd floor reading lounge Wi-Fi down since midnight.",
     suggested_issue_id: 101,
     suggested_title: "Floor 2 corridor MCB keeps tripping every evening",
     suggested_description: "Breaker trips affecting corridor power and PoE switch.",
@@ -289,7 +325,7 @@ const DEMO_NOTIFICATIONS: NotificationOut[] = [
     issue_id: 102,
     event_type: "VERIFICATION_REQUESTED",
     title: "Fix Ready for Verification — #102",
-    message: "Maintenance marked Cold water pipe leaking as repaired. Please confirm or reopen.",
+    message: "Maintenance marked Cold water pipe leaking (Nightingale Hostel) as repaired. Please confirm or reopen.",
     is_read: false,
     created_at: hoursAgoIso(0.5)
   },
@@ -298,7 +334,7 @@ const DEMO_NOTIFICATIONS: NotificationOut[] = [
     issue_id: 101,
     event_type: "IMPACT_CONFIRMED",
     title: "6 Students Affected — #101",
-    message: "Priority score surged to 54.63 for Floor 2 corridor MCB issue.",
+    message: "Priority score surged to 54.63 for Marco Polo Hostel Floor 2 MCB issue.",
     is_read: false,
     created_at: hoursAgoIso(2)
   }
@@ -307,7 +343,7 @@ const DEMO_NOTIFICATIONS: NotificationOut[] = [
 const DEMO_IRIS_SESSIONS: Record<string, IrisSessionDetailOut> = {
   "demo-session-1": {
     id: "demo-session-1",
-    title: "Hostel Maintenance & Priority Guide",
+    title: "Chitkara Hostel Maintenance & Priority Guide",
     created_at: hoursAgoIso(1),
     updated_at: hoursAgoIso(1),
     messages: [
@@ -315,7 +351,7 @@ const DEMO_IRIS_SESSIONS: Record<string, IrisSessionDetailOut> = {
         id: 1,
         role: "assistant",
         content:
-          "Namaste! I am Iris, your Siskanri hostel maintenance assistant. Ask me how priority scores `(I × S) + A` work, check open hostel issues, or ask how to verify a repair.",
+          "Namaste! I am Iris, your Siskanri Chitkara Hostel assistant. Ask me how priority scores (I × S) + A work, check open issues in Punjab or HP campus, or ask how to verify a repair.",
         created_at: hoursAgoIso(1)
       }
     ]
@@ -346,7 +382,14 @@ function recalc(issue: IssueDetailOut): IssueDetailOut {
 
 function activeDemoUser(): UserResponse {
   const email = localStorage.getItem(DEMO_EMAIL_STORAGE_KEY) || "kaustubh@siskanri.edu";
-  return DEMO_USERS[email] || DEMO_USERS["kaustubh@siskanri.edu"];
+  const base = DEMO_USERS[email] || DEMO_USERS["kaustubh@siskanri.edu"];
+  const prefs = loadUserPrefs();
+  return {
+    ...base,
+    full_name: prefs.fullName || base.full_name,
+    hostel_id: base.role === "STUDENT" ? prefs.hostelId || base.hostel_id : base.hostel_id,
+    room_number: base.role === "STUDENT" ? prefs.roomNumber || base.room_number : base.room_number
+  };
 }
 
 export const demoStore = {
@@ -354,9 +397,13 @@ export const demoStore = {
     return Boolean(localStorage.getItem(DEMO_EMAIL_STORAGE_KEY));
   },
   enable(email = "kaustubh@siskanri.edu"): TokenResponse {
-    const user = DEMO_USERS[email] || DEMO_USERS["kaustubh@siskanri.edu"];
-    localStorage.setItem(DEMO_EMAIL_STORAGE_KEY, user.email);
-    return { access_token: `demo-${user.role.toLowerCase()}`, token_type: "bearer", user };
+    const base = DEMO_USERS[email] || DEMO_USERS["kaustubh@siskanri.edu"];
+    localStorage.setItem(DEMO_EMAIL_STORAGE_KEY, base.email);
+    return {
+      access_token: `demo-${base.role.toLowerCase()}`,
+      token_type: "bearer",
+      user: activeDemoUser()
+    };
   },
   disable(): void {
     localStorage.removeItem(DEMO_EMAIL_STORAGE_KEY);
@@ -645,7 +692,7 @@ export const demoStore = {
       ? "I can only assist with Siskanri hostel maintenance, issue reporting, repairs, and triage workflows."
       : lower.includes("score") || lower.includes("priority")
       ? "Siskanri calculates priority live using (I × S) + A: Impact count (students affected) × Category severity weight S + (Hours open × Age multiplier A). Confirming 'Affects Me Too (+1)' raises priority immediately."
-      : `In Nilgiri Hall right now, Issue #101 (Floor 2 MCB tripping, score 54.63) leads the priority queue, and Issue #102 awaits student verification. Ask to submit a report or filter issues anytime!`;
+      : `In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63) leads the priority queue, while Aryabhatta Hostel in HP leads with #103. Ask to submit a report or filter issues anytime!`;
     sess.messages.push({ id: Date.now() + 1, role: "assistant", content: reply, created_at: now });
     return { session_id: sid, reply, refused_off_topic: offTopic };
   },
@@ -662,7 +709,7 @@ export const demoStore = {
   },
   voiceTranscribe(): VoiceTranscriptionResponse {
     return {
-      transcript: "Ceiling fan regulator sparking in Nilgiri Hall Block A room 204 floor 2.",
+      transcript: "Ceiling fan regulator sparking in Marco Polo Hostel Wing A room 204 floor 2.",
       language: "en",
       provider: "demo-whisper"
     };
@@ -675,7 +722,7 @@ export const demoStore = {
       draft: {
         hostel_id: 1,
         block_id: 1,
-        block_name: "Block A",
+        block_name: "Wing A",
         floor: 2,
         room_or_location: "Floor 2 Corridor near A-204",
         category_id: 1,

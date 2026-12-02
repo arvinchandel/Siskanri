@@ -6,61 +6,77 @@
   html,
   body {
     background-color: #f7f5ee;
-    color: #1a1a1a;
-    font-family: "Pixelify Sans", "Noto Sans Devanagari", "Noto Sans Gurmukhi",
-      "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Bengali",
-      "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", sans-serif;
-    letter-spacing: 0.01em;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: "Silkscreen", "Pixelify Sans", "Noto Sans Devanagari",
+    color: #111827;
+    font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari",
       "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Telugu",
       "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada",
-      "Noto Sans Malayalam", monospace;
-    letter-spacing: -0.01em;
+      "Noto Sans Malayalam", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
   }
 
-  button,
+  /* Strict Pixel Display ONLY for major page headings h1, h2 */
+  h1,
+  h2 {
+    font-family: "Pixelify Sans", "Silkscreen", "Noto Sans Devanagari",
+      "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Telugu",
+      "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada",
+      "Noto Sans Malayalam", sans-serif;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  h3,
+  h4 {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    line-height: 1.35;
+  }
+
+  p,
+  li,
+  label,
   input,
   select,
-  textarea {
-    font-family: inherit;
+  textarea,
+  button,
+  table {
+    font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari",
+      "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Telugu",
+      "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada",
+      "Noto Sans Malayalam", system-ui, sans-serif;
   }
 }
 
 @layer components {
   .pixel-card {
-    @apply bg-cream-50 border-2 border-ink rounded-lg shadow-pixel transition-transform duration-100;
+    @apply bg-white border-2 border-ink rounded-xl shadow-pixel p-6 transition-transform duration-100;
   }
 
   .pixel-card-interactive:hover {
     transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0px #1a1a1a;
+    box-shadow: 5px 5px 0px #111827;
   }
 
+  /* Clean high-legibility UI buttons; short <=2 word CTA can opt into font-display if needed */
   .pixel-btn {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-ink font-display text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-pixel-sm transition-all duration-75 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 border-2 border-ink font-sans text-[15px] font-semibold px-4 py-2.5 rounded-full shadow-pixel-sm transition-all duration-75 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .pixel-btn:hover:not(:disabled) {
     transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0px #1a1a1a;
+    box-shadow: 4px 4px 0px #111827;
   }
 
   .pixel-btn:active:not(:disabled) {
     transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px #1a1a1a;
+    box-shadow: 0px 0px 0px #111827;
   }
 
+  /* Softened 1.5px borders on inputs so dense forms breathe cleanly */
   .pixel-input {
-    @apply w-full bg-white border-2 border-ink rounded-md px-3 py-2 text-base text-ink placeholder:text-ink-soft shadow-pixel-sm focus:outline-none focus:bg-cream-50;
+    @apply w-full bg-white border-[1.5px] border-ink rounded-lg px-3.5 py-2.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-pastel-yellow focus:bg-cream-50;
   }
 
-  /* Halftone dotted sky backdrop inspired by retro pixel print clouds */
   .bg-halftone-sky {
     background-color: #1868c8;
     background-image:
@@ -81,16 +97,16 @@
   .bg-pixel-grid {
     background-color: #f7f5ee;
     background-image:
-      linear-gradient(to right, rgba(26, 26, 26, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(26, 26, 26, 0.05) 1px, transparent 1px);
+      linear-gradient(to right, rgba(17, 24, 39, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17, 24, 39, 0.04) 1px, transparent 1px);
     background-size: 20px 20px;
   }
 
   .pixel-outline-text {
     text-shadow:
-      2px 2px 0px #1a1a1a,
-      -1px -1px 0px #1a1a1a,
-      1px -1px 0px #1a1a1a,
-      -1px 1px 0px #1a1a1a;
+      2px 2px 0px #111827,
+      -1px -1px 0px #111827,
+      1px -1px 0px #111827,
+      -1px 1px 0px #111827;
   }
 }

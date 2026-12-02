@@ -13,6 +13,7 @@ import {
   useAnalyticsQuery,
   useCategoriesQuery,
   useDuplicatesQuery,
+  useHostelsQuery,
   useIssueMutations,
   useScoringConfigQuery,
   useStaffListQuery,
@@ -25,22 +26,31 @@ import {
   ScoreBreakdownChip,
   StatusBadge
 } from "../components/ui/PixelPrimitives";
+import {
+  CHITKARA_CAMPUSES,
+  resolveCampusIdFromBackendString,
+  type CampusId
+} from "../data/campuses";
 
 type WardenSection = "queue" | "duplicates" | "weights" | "analytics";
 
 export function WardenDashboardPage({
+  activeCampusId,
   onInspect
 }: {
+  activeCampusId: CampusId;
   onInspect: (issueId: number) => void;
 }) {
   const { t } = useTranslation();
   const [section, setSection] = useState<WardenSection>("queue");
+  const [campusScope, setCampusScope] = useState<CampusId | "ALL">(activeCampusId);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [staffSelection, setStaffSelection] = useState<Record<number, number>>({});
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
+  const { data: hostels = [] } = useHostelsQuery();
   const { data: queueResp, isLoading } = useTriageQueueQuery(statusFilter);
   const { data: duplicates = [] } = useDuplicatesQuery();
   const { data: staff = [] } = useStaffListQuery();
@@ -59,7 +69,20 @@ export function WardenDashboardPage({
   const [ageDraft, setAgeDraft] = useState<string>("");
   const [threshDraft, setThreshDraft] = useState<string>("");
 
-  const items = queueResp?.items || [];
+  const scopedHostelIds =
+    campusScope === "ALL"
+      ? null
+      : new Set(
+          hostels
+            .filter((h) => resolveCampusIdFromBackendString(h.campus) === campusScope)
+            .map((h) => h.id)
+        );
+
+  const rawItems = queueResp?.items || [];
+  const items = scopedHostelIds
+    ? rawItems.filter((i) => scopedHostelIds.has(i.hostel_id))
+    : rawItems;
+
   const activeIssue: IssueSummaryOut | undefined =
     items.find((i) => i.id === selectedId) || items[0];
 
@@ -75,12 +98,11 @@ export function WardenDashboardPage({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
-      {/* 3-Column Command Center Frame matching Intelly reference */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Column 1: Dark Left Command Sidebar */}
         <aside className="lg:col-span-2 bg-ink text-cream-50 border-2 border-ink rounded-2xl shadow-pixel p-4 space-y-2">
-          <div className="font-display text-xs text-pastel-yellow font-bold tracking-wider pb-2 border-b border-white/20">
+          <div className="font-mono text-xs text-pastel-yellow font-bold tracking-wider pb-2 border-b border-white/20">
             WARDEN OPS
           </div>
 
@@ -103,7 +125,7 @@ export function WardenDashboardPage({
                 key={nav.id}
                 type="button"
                 onClick={() => setSection(nav.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-display text-xs font-bold text-left transition-all ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-sans text-sm font-semibold text-left transition-all ${
                   active
                     ? "bg-pastel-yellow text-ink border-2 border-white shadow-pixel-sm"
                     : "text-cream-100 hover:bg-white/10"
@@ -118,63 +140,74 @@ export function WardenDashboardPage({
 
         {/* Column 2: Main KPI Grid + Split Priority Workspace */}
         <main className="lg:col-span-7 space-y-5">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold">
-              {t("warden.commandTitle")}
-            </h1>
-            <p className="text-sm text-ink-muted">
-              Live (I × S) + A ranking updates immediately when students vote (+1) or hourly SLA ticks.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
+                {t("warden.commandTitle")}
+              </h1>
+              <p className="text-[15px] text-ink-muted">
+                Live (I × S) + A ranking filtered by Chitkara campus.
+              </p>
+            </div>
+
+            <select
+              value={campusScope}
+              onChange={(e) => setCampusScope(e.target.value as CampusId | "ALL")}
+              className="pixel-input w-auto text-sm font-semibold py-2"
+            >
+              <option value="ALL">All Chitkara Campuses</option>
+              {CHITKARA_CAMPUSES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.shortName}
+                </option>
+              ))}
+            </select>
           </div>
 
-          {/* 4 Pastel KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <PixelCard tone="yellow" className="p-3.5">
-              <div className="font-display text-[11px] font-bold uppercase">{t("warden.openQueueKpi")}</div>
-              <div className="font-arcade text-2xl font-bold mt-2">
-                {analytics?.open_queue_count ?? items.length}
-              </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <PixelCard tone="yellow" className="p-4">
+              <div className="text-xs font-bold uppercase text-ink">{t("warden.openQueueKpi")}</div>
+              <div className="font-display text-2xl font-bold mt-1.5">{items.length}</div>
             </PixelCard>
-            <PixelCard tone="pink" className="p-3.5">
-              <div className="font-display text-[11px] font-bold uppercase">{t("warden.awaitingKpi")}</div>
-              <div className="font-arcade text-2xl font-bold mt-2">
+            <PixelCard tone="pink" className="p-4">
+              <div className="text-xs font-bold uppercase text-ink">{t("warden.awaitingKpi")}</div>
+              <div className="font-display text-2xl font-bold mt-1.5">
                 {analytics?.awaiting_verification_count ?? 0}
               </div>
             </PixelCard>
-            <PixelCard tone="sage" className="p-3.5">
-              <div className="font-display text-[11px] font-bold uppercase">{t("warden.mttrKpi")}</div>
-              <div className="font-arcade text-2xl font-bold mt-2">
+            <PixelCard tone="sage" className="p-4">
+              <div className="text-xs font-bold uppercase text-ink">{t("warden.mttrKpi")}</div>
+              <div className="font-display text-2xl font-bold mt-1.5">
                 {analytics?.mean_time_to_resolution_hours ?? "—"}
               </div>
             </PixelCard>
-            <PixelCard tone="blue" className="p-3.5">
-              <div className="font-display text-[11px] font-bold uppercase">{t("warden.passRateKpi")}</div>
-              <div className="font-arcade text-2xl font-bold mt-2">
+            <PixelCard tone="blue" className="p-4">
+              <div className="text-xs font-bold uppercase text-ink">{t("warden.passRateKpi")}</div>
+              <div className="font-display text-2xl font-bold mt-1.5">
                 {analytics ? `${(analytics.verification_pass_rate * 100).toFixed(0)}%` : "—"}
               </div>
             </PixelCard>
           </div>
 
           {msg && (
-            <div className="bg-pastel-mint border-2 border-ink rounded-xl p-2.5 text-xs font-bold">
+            <div className="bg-pastel-mint border-2 border-ink rounded-xl p-3 text-sm font-semibold">
               {msg}
             </div>
           )}
           {err && (
-            <div className="bg-pastel-coral text-white border-2 border-ink rounded-xl p-2.5 text-xs font-bold">
+            <div className="bg-pastel-coral text-white border-2 border-ink rounded-xl p-3 text-sm font-semibold">
               {err}
             </div>
           )}
 
-          {/* Section 1: Priority Queue + Split Detail */}
           {section === "queue" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold">LIVE TRIAGE QUEUE ({items.length})</h2>
+                <h2 className="font-display text-xl font-bold">Live Triage Queue ({items.length})</h2>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="pixel-input w-auto text-xs py-1"
+                  className="pixel-input w-auto text-sm py-1.5"
                 >
                   <option value="ALL">All Active</option>
                   <option value="OPEN">OPEN</option>
@@ -190,7 +223,6 @@ export function WardenDashboardPage({
                 <PixelCard tone="white">Loading priority queue...</PixelCard>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                  {/* Left Queue List */}
                   <div className="md:col-span-6 space-y-2.5">
                     {items.map((iss) => {
                       const active = activeIssue?.id === iss.id;
@@ -199,7 +231,7 @@ export function WardenDashboardPage({
                           key={iss.id}
                           type="button"
                           onClick={() => setSelectedId(iss.id)}
-                          className={`w-full text-left border-2 border-ink rounded-xl p-3 transition-all ${
+                          className={`w-full text-left border-[1.5px] border-ink rounded-xl p-3.5 transition-all ${
                             active
                               ? "bg-pastel-yellow shadow-pixel"
                               : "bg-white hover:bg-cream-50 shadow-pixel-sm"
@@ -209,13 +241,13 @@ export function WardenDashboardPage({
                             <span className="font-mono text-xs font-bold">#{iss.id} · {iss.category_name}</span>
                             <ScoreBreakdownChip score={iss.score} compact />
                           </div>
-                          <div className="font-display text-sm font-bold line-clamp-1">
+                          <div className="text-[15px] font-bold text-ink line-clamp-1">
                             {iss.title}
                           </div>
-                          <div className="mt-1.5 flex items-center justify-between">
+                          <div className="mt-2 flex items-center justify-between gap-2">
                             <StatusBadge status={iss.status} />
-                            <span className="text-[11px] font-mono text-ink-soft">
-                              {iss.block_name}
+                            <span className="text-xs font-mono text-ink-soft truncate">
+                              {iss.hostel_name}
                             </span>
                           </div>
                         </button>
@@ -223,10 +255,9 @@ export function WardenDashboardPage({
                     })}
                   </div>
 
-                  {/* Right Inline Dispatch Detail */}
                   <div className="md:col-span-6">
                     {activeIssue ? (
-                      <PixelCard tone="pink" className="space-y-3">
+                      <PixelCard tone="pink" className="space-y-3.5 p-5">
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-xs font-bold bg-white border border-ink px-2 py-0.5 rounded">
                             ISSUE #{activeIssue.id}
@@ -234,14 +265,17 @@ export function WardenDashboardPage({
                           <button
                             type="button"
                             onClick={() => onInspect(activeIssue.id)}
-                            className="font-display text-xs font-bold underline"
+                            className="text-sm font-bold underline"
                           >
                             Full Drawer →
                           </button>
                         </div>
 
-                        <h3 className="font-display text-base font-bold">{activeIssue.title}</h3>
-                        <p className="text-xs text-ink">{activeIssue.description}</p>
+                        <h3 className="text-lg font-bold text-ink">{activeIssue.title}</h3>
+                        <p className="text-[15px] text-ink">{activeIssue.description}</p>
+                        <div className="text-xs font-mono text-ink-muted">
+                          {activeIssue.hostel_name} · {activeIssue.block_name}
+                        </div>
                         <ScoreBreakdownChip score={activeIssue.score} />
 
                         {(activeIssue.status === "OPEN" || activeIssue.status === "REOPENED") && (
@@ -260,9 +294,9 @@ export function WardenDashboardPage({
                         )}
 
                         {activeIssue.status !== "RESOLVED" && (
-                          <div className="bg-white border-2 border-ink rounded-lg p-2.5 space-y-2">
-                            <label className="block font-display text-[11px] font-bold">
-                              DISPATCH MAINTENANCE STAFF
+                          <div className="bg-white border-[1.5px] border-ink rounded-lg p-3 space-y-2.5">
+                            <label className="block text-sm font-semibold text-ink">
+                              Dispatch Maintenance Staff
                             </label>
                             <div className="flex gap-2">
                               <select
@@ -273,7 +307,7 @@ export function WardenDashboardPage({
                                     [activeIssue.id]: Number(e.target.value)
                                   }))
                                 }
-                                className="pixel-input text-xs py-1.5 flex-1"
+                                className="pixel-input text-sm py-2 flex-1"
                               >
                                 {staff.map((s) => (
                                   <option key={s.id} value={s.id}>
@@ -294,14 +328,14 @@ export function WardenDashboardPage({
                                   }
                                 }}
                               >
-                                <UserCheck className="w-3.5 h-3.5" /> Assign
+                                <UserCheck className="w-4 h-4" /> Assign
                               </PixelButton>
                             </div>
                           </div>
                         )}
                       </PixelCard>
                     ) : (
-                      <PixelCard tone="white">Select an issue to triage.</PixelCard>
+                      <PixelCard tone="white">No active tickets in this campus scope.</PixelCard>
                     )}
                   </div>
                 </div>
@@ -309,29 +343,28 @@ export function WardenDashboardPage({
             </div>
           )}
 
-          {/* Section 2: Duplicate Merge Radar */}
           {section === "duplicates" && (
-            <div className="space-y-3">
-              <h2 className="font-display text-lg font-bold">PENDING DUPLICATE PAIRS</h2>
+            <div className="space-y-3.5">
+              <h2 className="font-display text-xl font-bold">Pending Duplicate Pairs</h2>
               {duplicates.length === 0 ? (
                 <PixelCard tone="white">No pending duplicate suggestions.</PixelCard>
               ) : (
                 duplicates.map((dup) => (
-                  <PixelCard key={dup.id} tone="white" className="space-y-3">
+                  <PixelCard key={dup.id} tone="white" className="space-y-3 p-5">
                     <div className="flex items-center justify-between font-mono text-xs font-bold">
                       <span>PAIR #{dup.id}</span>
                       <span className="bg-pastel-yellow border border-ink px-2 py-0.5 rounded">
                         SIMILARITY {(dup.similarity_score * 100).toFixed(0)}%
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div className="bg-cream-100 border border-ink rounded-lg p-2.5">
-                        <div className="font-mono font-bold">Source #{dup.source_issue_id}</div>
-                        <div className="font-display font-bold mt-1">{dup.source_title}</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      <div className="bg-cream-100 border border-ink rounded-lg p-3">
+                        <div className="font-mono text-xs font-bold">Source #{dup.source_issue_id}</div>
+                        <div className="font-bold mt-1">{dup.source_title}</div>
                       </div>
-                      <div className="bg-pastel-blue/40 border border-ink rounded-lg p-2.5">
-                        <div className="font-mono font-bold">Parent #{dup.suggested_issue_id}</div>
-                        <div className="font-display font-bold mt-1">{dup.suggested_title}</div>
+                      <div className="bg-pastel-blue/40 border border-ink rounded-lg p-3">
+                        <div className="font-mono text-xs font-bold">Parent #{dup.suggested_issue_id}</div>
+                        <div className="font-bold mt-1">{dup.suggested_title}</div>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -367,14 +400,13 @@ export function WardenDashboardPage({
             </div>
           )}
 
-          {/* Section 3: Severity & Aging Weights */}
           {section === "weights" && (
             <div className="space-y-4">
-              <PixelCard tone="white" className="space-y-3">
-                <h2 className="font-display text-base font-bold">GLOBAL AGING &amp; SIMILARITY THRESHOLD</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <PixelCard tone="white" className="space-y-4 p-6">
+                <h2 className="font-display text-lg font-bold">Global Aging &amp; Similarity Config</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-display text-xs font-bold mb-1">
+                    <label className="block text-sm font-semibold mb-1.5">
                       Age Multiplier A (per hour)
                     </label>
                     <input
@@ -382,11 +414,11 @@ export function WardenDashboardPage({
                       step="0.05"
                       value={ageDraft || String(scoringCfg?.age_multiplier_per_hour ?? 0.25)}
                       onChange={(e) => setAgeDraft(e.target.value)}
-                      className="pixel-input text-sm font-mono"
+                      className="pixel-input font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-display text-xs font-bold mb-1">
+                    <label className="block text-sm font-semibold mb-1.5">
                       Duplicate Similarity Threshold
                     </label>
                     <input
@@ -396,7 +428,7 @@ export function WardenDashboardPage({
                       max="0.95"
                       value={threshDraft || String(scoringCfg?.duplicate_similarity_threshold ?? 0.35)}
                       onChange={(e) => setThreshDraft(e.target.value)}
-                      className="pixel-input text-sm font-mono"
+                      className="pixel-input font-mono"
                     />
                   </div>
                 </div>
@@ -422,19 +454,19 @@ export function WardenDashboardPage({
                 </PixelButton>
               </PixelCard>
 
-              <PixelCard tone="cream" className="space-y-2.5">
-                <h3 className="font-display text-base font-bold">CATEGORY SEVERITY WEIGHTS (S)</h3>
+              <PixelCard tone="cream" className="space-y-3 p-6">
+                <h3 className="text-base font-bold">Category Severity Weights (S)</h3>
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="flex flex-wrap items-center justify-between gap-2 bg-white border-2 border-ink rounded-lg p-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 bg-white border-[1.5px] border-ink rounded-lg p-3"
                   >
                     <div>
-                      <div className="font-display text-sm font-bold">{cat.name}</div>
-                      <div className="text-xs text-ink-muted">{cat.description}</div>
+                      <div className="text-[15px] font-bold">{cat.name}</div>
+                      <div className="text-sm text-ink-muted">{cat.description}</div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold">S = {cat.severity_weight}</span>
+                      <span className="font-mono text-sm font-bold">S = {cat.severity_weight}</span>
                       <PixelButton
                         variant="white"
                         size="sm"
@@ -458,13 +490,12 @@ export function WardenDashboardPage({
             </div>
           )}
 
-          {/* Section 4: Analytics Hotspot Breakdown */}
           {section === "analytics" && (
-            <PixelCard tone="white" className="space-y-3">
-              <h2 className="font-display text-base font-bold">CATEGORY HOTSPOT BREAKDOWN</h2>
+            <PixelCard tone="white" className="space-y-3.5 p-6">
+              <h2 className="font-display text-xl font-bold">Category Hotspot Breakdown</h2>
               {analytics?.category_breakdown?.map((row) => (
-                <div key={row.category_id} className="space-y-1">
-                  <div className="flex justify-between text-xs font-display font-bold">
+                <div key={row.category_id} className="space-y-1.5">
+                  <div className="flex justify-between text-sm font-semibold">
                     <span>{row.category_name}</span>
                     <span className="font-mono">
                       Open: {row.open_issues} / Resolved: {row.resolved_issues}
@@ -494,18 +525,18 @@ export function WardenDashboardPage({
           )}
         </main>
 
-        {/* Column 3: Right Calendar & Activity Timeline (Intelly 3-col pattern) */}
+        {/* Column 3: Right Calendar & Activity Timeline */}
         <aside className="lg:col-span-3 space-y-4">
-          <PixelCard tone="white">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-display text-xs font-bold flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4" /> SLA CALENDAR
+          <PixelCard tone="white" className="p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-bold flex items-center gap-1.5">
+                <CalendarDays className="w-4 h-4" /> SLA Calendar
               </span>
-              <span className="bg-pastel-pink border border-ink rounded-full px-2 py-0.5 text-[10px] font-display font-bold">
+              <span className="bg-pastel-pink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-display font-bold">
                 LIVE SHIFT
               </span>
             </div>
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-mono">
+            <div className="grid grid-cols-7 gap-1 text-center text-xs font-mono">
               {["M", "T", "W", "T", "F", "S", "S"].map((d, idx) => (
                 <div key={idx} className="font-bold text-ink-soft">
                   {d}
@@ -526,22 +557,22 @@ export function WardenDashboardPage({
             </div>
           </PixelCard>
 
-          <PixelCard tone="cream" className="space-y-3">
-            <h3 className="font-display text-xs font-bold uppercase">TODAY'S TRIAGE STREAM</h3>
+          <PixelCard tone="cream" className="space-y-3 p-5">
+            <h3 className="text-sm font-bold uppercase">Today's Triage Stream</h3>
             <div className="space-y-2.5">
               {items.slice(0, 4).map((iss) => (
                 <div
                   key={iss.id}
                   onClick={() => onInspect(iss.id)}
-                  className="bg-white border-2 border-ink rounded-xl p-2.5 text-xs shadow-pixel-sm cursor-pointer hover:bg-pastel-yellow/40"
+                  className="bg-white border-[1.5px] border-ink rounded-xl p-3 text-sm shadow-pixel-sm cursor-pointer hover:bg-pastel-yellow/40"
                 >
-                  <div className="flex justify-between font-mono font-bold">
+                  <div className="flex justify-between font-mono text-xs font-bold">
                     <span>#{iss.id}</span>
                     <span>{iss.score.total_score.toFixed(1)} pts</span>
                   </div>
-                  <div className="font-display font-bold mt-1 line-clamp-1">{iss.title}</div>
-                  <div className="text-[11px] text-ink-muted mt-0.5">
-                    {iss.assigned_staff_name ? `Tech: ${iss.assigned_staff_name}` : "Unassigned"}
+                  <div className="font-bold mt-1 line-clamp-1">{iss.title}</div>
+                  <div className="text-xs text-ink-muted mt-0.5">
+                    {iss.hostel_name} · {iss.assigned_staff_name ? iss.assigned_staff_name : "Unassigned"}
                   </div>
                 </div>
               ))}
