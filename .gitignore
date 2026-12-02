@@ -1,0 +1,9 @@
+.env
+backend/out/
+backend/lib/*.jar
+uploads/
+frontend/node_modules/
+frontend/dist/
+archive-python/
+.venv/
+*.class
