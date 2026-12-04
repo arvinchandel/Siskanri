@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SiskanriMark } from "../ui/SiskanriLogo";
 
 export function HalftoneSkyBanner({
   children,
@@ -30,9 +31,9 @@ export function IllustratedFooter({ onNavigate }: { onNavigate?: (path: string) 
     <footer className="mt-16 border-t-2 border-ink bg-[#5C9CE6] text-ink relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-28 grid grid-cols-1 md:grid-cols-4 gap-8 relative z-10">
         <div>
-          <div className="inline-flex items-center gap-2 bg-cream-50 border-2 border-ink rounded-lg px-3 py-1.5 shadow-pixel-sm mb-3">
-            <span className="inline-block w-3 h-3 bg-pastel-yellow border border-ink" />
-            <span className="font-display font-bold text-sm">SISKANRI</span>
+          <div className="inline-flex items-center gap-2.5 bg-cream-50 border-2 border-ink rounded-xl px-3 py-1.5 shadow-pixel-sm mb-3">
+            <SiskanriMark size={28} />
+            <span className="font-display font-bold text-base">SISKANRI</span>
           </div>
           <p className="text-sm text-ink font-medium max-w-xs leading-relaxed">
             Chitkara Hostel Care — Report maintenance issues, back floor complaints, and confirm when

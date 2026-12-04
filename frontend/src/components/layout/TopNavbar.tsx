@@ -1,10 +1,11 @@
-import { Bell, LogOut, MapPin, Sparkles } from "lucide-react";
+import { Bell, LogOut, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getCampusConfig, type CampusId } from "../../data/campuses";
 import type { UserResponse } from "../../api/types";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 import { PixelAvatar } from "../ui/PixelAvatar";
 import { PixelButton } from "../ui/PixelPrimitives";
+import { SiskanriMark } from "../ui/SiskanriLogo";
 
 interface TopNavbarProps {
   user: UserResponse | null;
@@ -52,9 +53,7 @@ export function TopNavbar({
             onClick={() => onNavigate("/")}
             className="inline-flex items-center gap-2 font-display font-bold text-lg tracking-wide hover:opacity-80"
           >
-            <span className="w-8 h-8 rounded-lg bg-skyhalftone border-2 border-ink flex items-center justify-center shadow-pixel-sm">
-              <Sparkles className="w-4 h-4 text-pastel-yellow" />
-            </span>
+            <SiskanriMark size={30} withFrame />
             <span>{t("app.brand")}</span>
           </button>
 
