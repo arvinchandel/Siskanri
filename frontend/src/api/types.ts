@@ -258,6 +258,18 @@ export interface IrisChatResponse {
   session_id: string;
   reply: string;
   refused_off_topic: boolean;
+  strikes?: number;
+  max_strikes?: number;
+  blocked?: boolean;
+  blocked_until?: string | null;
+  retry_after_seconds?: number;
+}
+
+export interface CampusPulseResponse {
+  issues_fixed_this_month: number;
+  avg_resolution_hours: number;
+  student_verified_rate: number;
+  active_campuses: number;
 }
 
 export interface IrisSessionOut {
@@ -284,6 +296,11 @@ export interface VoiceAskIrisResponse {
   session_id: string;
   iris_reply: string;
   refused_off_topic: boolean;
+  strikes?: number;
+  max_strikes?: number;
+  blocked?: boolean;
+  blocked_until?: string | null;
+  retry_after_seconds?: number;
 }
 
 export interface VoiceIssueDraft {

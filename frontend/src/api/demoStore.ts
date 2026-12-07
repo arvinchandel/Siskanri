@@ -6,6 +6,7 @@ import {
 import { DEMO_EMAIL_STORAGE_KEY } from "./client";
 import type {
   AnalyticsOverviewResponse,
+  CampusPulseResponse,
   CategoryResponse,
   DuplicateCandidate,
   DuplicateSuggestionOut,
@@ -145,6 +146,8 @@ const DEMO_STAFF: StaffSummaryResponse[] = [
 let demoAgeMultiplier = 0.25;
 let demoDupThreshold = 0.35;
 let demoNextId = 105;
+let demoIrisStrikes = 0;
+let demoIrisBlockedUntil: number | null = null;
 
 const DEMO_ISSUES: IssueDetailOut[] = [
   {
@@ -766,17 +769,104 @@ export const demoStore = {
   irisChat(message: string, sessionId?: string | null): IrisChatResponse {
     const sid = sessionId || "demo-session-1";
     const sess = DEMO_IRIS_SESSIONS[sid] || DEMO_IRIS_SESSIONS["demo-session-1"];
-    const now = new Date().toISOString();
-    sess.messages.push({ id: Date.now(), role: "user", content: message, created_at: now });
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+
+    if (demoIrisBlockedUntil && nowMs >= demoIrisBlockedUntil) {
+      demoIrisStrikes = 0;
+      demoIrisBlockedUntil = null;
+    }
+
+    if (demoIrisBlockedUntil && nowMs < demoIrisBlockedUntil) {
+      const remaining = Math.max(1, Math.ceil((demoIrisBlockedUntil - nowMs) / 1000));
+      const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
+      const secs = String(remaining % 60).padStart(2, "0");
+      return {
+        session_id: sid,
+        reply: `Iris is temporarily paused for ${mins}:${secs} after 4 off-topic messages. Please try again after the cooldown.`,
+        refused_off_topic: true,
+        strikes: demoIrisStrikes,
+        max_strikes: 4,
+        blocked: true,
+        blocked_until: new Date(demoIrisBlockedUntil).toISOString(),
+        retry_after_seconds: remaining
+      };
+    }
+
+    sess.messages.push({ id: nowMs, role: "user", content: message, created_at: now });
     const lower = message.toLowerCase();
-    const offTopic = /movie|cricket|recipe|crypto|bitcoin|song|joke/.test(lower);
-    const reply = offTopic
-      ? "I can only assist with Siskanri hostel maintenance, issue reporting, repairs, and triage workflows."
-      : lower.includes("score") || lower.includes("priority")
-      ? "Siskanri calculates priority live using (I × S) + A: Impact count (students affected) × Category severity weight S + (Hours open × Age multiplier A). Confirming 'Affects Me Too (+1)' raises priority immediately."
-      : `In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63, SLA OVERDUE) leads the priority queue, while Aryabhatta Hostel in HP leads with #103. Ask to submit a report or filter issues anytime!`;
-    sess.messages.push({ id: Date.now() + 1, role: "assistant", content: reply, created_at: now });
-    return { session_id: sid, reply, refused_off_topic: offTopic };
+    const hasDomain =
+      /(siskanri|hostel|campus|chitkara|rajpura|baddi|issue|ticket|block|floor|room|water|leak|wifi|wi-fi|electric|mcb|plumb|warden|staff|verify|reopen|duplicate|score|impact|sla|report|repair|priority|urgent)/.test(
+        lower
+      );
+    const hasOffTopic = /(movie|cricket|ipl|recipe|crypto|bitcoin|song|joke|python|javascript|capital of|poem|weather)/.test(
+      lower
+    );
+    const offTopic = hasOffTopic || !hasDomain;
+
+    if (offTopic) {
+      demoIrisStrikes = Math.min(4, demoIrisStrikes + 1);
+      let blocked = false;
+      let blockedUntilIso: string | null = null;
+      let retryAfter = 0;
+      let reply =
+        "I can only assist with Siskanri hostel maintenance, reporting, and Chitkara Rajpura/Baddi campus issues.";
+
+      if (demoIrisStrikes === 1) {
+        reply += " (Warning 1/4: please stay on hostel topics.)";
+      } else if (demoIrisStrikes === 2) {
+        reply += " (Strike 2/4: repeated off-topic questions will pause Iris.)";
+      } else if (demoIrisStrikes === 3) {
+        reply =
+          "Final warning (Strike 3/4): 1 more off-topic message will pause Iris for 5 minutes.";
+      } else {
+        demoIrisBlockedUntil = nowMs + 300 * 1000;
+        blocked = true;
+        blockedUntilIso = new Date(demoIrisBlockedUntil).toISOString();
+        retryAfter = 300;
+        reply =
+          "Strike 4/4 reached: Iris is paused for 5 minutes due to repeated off-topic messages.";
+      }
+
+      sess.messages.push({ id: nowMs + 1, role: "assistant", content: reply, created_at: now });
+      return {
+        session_id: sid,
+        reply,
+        refused_off_topic: true,
+        strikes: demoIrisStrikes,
+        max_strikes: 4,
+        blocked,
+        blocked_until: blockedUntilIso,
+        retry_after_seconds: retryAfter
+      };
+    }
+
+    const reply =
+      lower.includes("score") || lower.includes("priority")
+        ? "Siskanri calculates priority live using (I × S) + A: Impact count (students affected) × Category severity weight S + (Hours open × Age multiplier A). Confirming 'Affects Me Too (+1)' raises priority immediately."
+        : lower.includes("verify")
+        ? "Open My Reports once maintenance uploads repair evidence and marks a ticket Awaiting Verify, then click Confirm Fix or Reopen Issue."
+        : "In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63, SLA OVERDUE) leads the priority queue, while Aryabhatta Hostel in HP leads with #103.";
+    sess.messages.push({ id: nowMs + 1, role: "assistant", content: reply, created_at: now });
+    return {
+      session_id: sid,
+      reply,
+      refused_off_topic: false,
+      strikes: demoIrisStrikes,
+      max_strikes: 4,
+      blocked: false,
+      blocked_until: null,
+      retry_after_seconds: 0
+    };
+  },
+  campusPulse(): CampusPulseResponse {
+    const resolvedExtra = DEMO_ISSUES.filter((i) => i.status === "RESOLVED").length;
+    return {
+      issues_fixed_this_month: 128 + resolvedExtra,
+      avg_resolution_hours: 4.8,
+      student_verified_rate: 94.2,
+      active_campuses: 2
+    };
   },
   irisSessions() {
     return Object.values(DEMO_IRIS_SESSIONS).map(({ id, title, created_at, updated_at }) => ({
@@ -835,7 +925,12 @@ export const demoStore = {
       provider: "demo-whisper",
       session_id: chat.session_id,
       iris_reply: chat.reply,
-      refused_off_topic: chat.refused_off_topic
+      refused_off_topic: chat.refused_off_topic,
+      strikes: chat.strikes,
+      max_strikes: chat.max_strikes,
+      blocked: chat.blocked,
+      blocked_until: chat.blocked_until,
+      retry_after_seconds: chat.retry_after_seconds
     };
   }
 };

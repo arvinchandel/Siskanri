@@ -1,4 +1,4 @@
-import { Bot, MessageSquare, Send, Sparkles, X } from "lucide-react";
+import { Bot, Clock, MessageSquare, Send, ShieldAlert, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "../../api/client";
@@ -7,6 +7,41 @@ import type { IrisMessageOut } from "../../api/types";
 import { VoiceMicButton } from "../common/VoiceMicButton";
 
 const IRIS_SESSION_KEY = "siskanri_iris_session_id";
+const IRIS_GUARDRAIL_KEY = "siskanri_iris_guardrail";
+
+interface GuardrailLocalState {
+  strikes: number;
+  blockedUntil: number | null;
+}
+
+function loadGuardrailState(): GuardrailLocalState {
+  try {
+    const raw = localStorage.getItem(IRIS_GUARDRAIL_KEY);
+    if (!raw) return { strikes: 0, blockedUntil: null };
+    const parsed = JSON.parse(raw) as GuardrailLocalState;
+    if (parsed.blockedUntil && Date.now() >= parsed.blockedUntil) {
+      localStorage.removeItem(IRIS_GUARDRAIL_KEY);
+      return { strikes: 0, blockedUntil: null };
+    }
+    return {
+      strikes: Number(parsed.strikes || 0),
+      blockedUntil: parsed.blockedUntil ?? null
+    };
+  } catch {
+    return { strikes: 0, blockedUntil: null };
+  }
+}
+
+function saveGuardrailState(state: GuardrailLocalState): void {
+  localStorage.setItem(IRIS_GUARDRAIL_KEY, JSON.stringify(state));
+}
+
+function formatCountdown(seconds: number): string {
+  const safe = Math.max(0, seconds);
+  const mins = String(Math.floor(safe / 60)).padStart(2, "0");
+  const secs = String(safe % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
 
 export function AskIrisWidget() {
   const { t } = useTranslation();
@@ -26,11 +61,37 @@ export function AskIrisWidget() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [guardrail, setGuardrail] = useState<GuardrailLocalState>(loadGuardrailState);
+  const [secondsLeft, setSecondsLeft] = useState<number>(() => {
+    const init = loadGuardrailState();
+    return init.blockedUntil ? Math.max(0, Math.ceil((init.blockedUntil - Date.now()) / 1000)) : 0;
+  });
+
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const isBlocked = secondsLeft > 0;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
+
+  useEffect(() => {
+    if (!guardrail.blockedUntil) {
+      setSecondsLeft(0);
+      return undefined;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((guardrail.blockedUntil! - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem === 0) {
+        const cleared = { strikes: 0, blockedUntil: null };
+        setGuardrail(cleared);
+        localStorage.removeItem(IRIS_GUARDRAIL_KEY);
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [guardrail.blockedUntil]);
 
   useEffect(() => {
     if (!open || !sessionId) return;
@@ -46,9 +107,32 @@ export function AskIrisWidget() {
       });
   }, [open, sessionId]);
 
+  function applyGuardrailMeta(meta: {
+    strikes?: number;
+    blocked?: boolean;
+    blocked_until?: string | null;
+    retry_after_seconds?: number;
+  }) {
+    if (meta.strikes === undefined && !meta.blocked) return;
+    let nextUntil: number | null = null;
+    if (meta.blocked) {
+      if (meta.blocked_until) {
+        nextUntil = new Date(meta.blocked_until).getTime();
+      } else {
+        nextUntil = Date.now() + (meta.retry_after_seconds || 300) * 1000;
+      }
+    }
+    const nextState: GuardrailLocalState = {
+      strikes: meta.strikes ?? guardrail.strikes,
+      blockedUntil: nextUntil
+    };
+    setGuardrail(nextState);
+    saveGuardrailState(nextState);
+  }
+
   async function sendText(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || loading || isBlocked) return;
     setErr("");
     setInput("");
     const optimisticUser: IrisMessageOut = {
@@ -65,6 +149,7 @@ export function AskIrisWidget() {
         setSessionId(res.session_id);
         localStorage.setItem(IRIS_SESSION_KEY, res.session_id);
       }
+      applyGuardrailMeta(res);
       setMessages((prev) => [
         ...prev,
         {
@@ -82,6 +167,7 @@ export function AskIrisWidget() {
   }
 
   async function handleVoiceAsk(blob: Blob) {
+    if (isBlocked) return;
     setErr("");
     setLoading(true);
     try {
@@ -90,6 +176,7 @@ export function AskIrisWidget() {
         setSessionId(res.session_id);
         localStorage.setItem(IRIS_SESSION_KEY, res.session_id);
       }
+      applyGuardrailMeta(res);
       setMessages((prev) => [
         ...prev,
         {
@@ -131,13 +218,15 @@ export function AskIrisWidget() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="pixel-btn bg-pastel-yellow text-ink shadow-pixel-lg px-4 py-3 text-sm"
+          className={`pixel-btn ${
+            isBlocked ? "bg-pastel-coral text-white" : "bg-pastel-yellow text-ink"
+          } shadow-pixel-lg px-4 py-3 text-sm`}
         >
           <MessageSquare className="w-5 h-5" />
-          <span>{t("iris.fabLabel")}</span>
+          <span>{isBlocked ? `Iris Paused (${formatCountdown(secondsLeft)})` : t("iris.fabLabel")}</span>
         </button>
       ) : (
-        <div className="w-[340px] sm:w-[400px] h-[520px] bg-cream-50 border-2 border-ink rounded-2xl shadow-pixel-lg flex flex-col overflow-hidden">
+        <div className="w-[340px] sm:w-[400px] h-[540px] bg-cream-50 border-2 border-ink rounded-2xl shadow-pixel-lg flex flex-col overflow-hidden">
           {/* Header */}
           <div className="bg-ink text-cream-50 px-4 py-3 flex items-center justify-between border-b-2 border-ink">
             <div className="flex items-center gap-2">
@@ -145,13 +234,24 @@ export function AskIrisWidget() {
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <div className="font-display text-xs font-bold flex items-center gap-1">
+                <div className="font-display text-xs font-bold flex items-center gap-1.5">
                   {t("iris.title")} <Sparkles className="w-3 h-3 text-pastel-yellow" />
                 </div>
                 <div className="text-[10px] text-cream-200">{t("iris.subtitle")}</div>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
+              {guardrail.strikes > 0 && (
+                <span
+                  className={`text-[10px] font-display font-bold px-2 py-0.5 rounded border ${
+                    isBlocked
+                      ? "bg-pastel-coral text-white border-white"
+                      : "bg-pastel-yellow text-ink border-white"
+                  }`}
+                >
+                  {isBlocked ? "BLOCKED" : `STRIKES ${guardrail.strikes}/4`}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={resetSession}
@@ -170,6 +270,27 @@ export function AskIrisWidget() {
             </div>
           </div>
 
+          {/* 5-Minute Cooldown Lock Banner or Strike Warning */}
+          {isBlocked ? (
+            <div className="px-3.5 py-2.5 bg-pastel-coral text-white border-b-2 border-ink flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-medium">
+                <Clock className="w-4 h-4 shrink-0" />
+                <span>Paused after 4 off-topic messages.</span>
+              </div>
+              <span className="font-mono text-xs font-bold bg-ink text-pastel-yellow px-2 py-0.5 rounded border border-white">
+                {formatCountdown(secondsLeft)}
+              </span>
+            </div>
+          ) : guardrail.strikes > 0 ? (
+            <div className="px-3.5 py-2 bg-pastel-yellow text-ink border-b-2 border-ink flex items-center gap-2 text-xs font-medium">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>
+                Hostel topics only — {4 - guardrail.strikes} warning
+                {4 - guardrail.strikes === 1 ? "" : "s"} left before a 5-min pause.
+              </span>
+            </div>
+          ) : null}
+
           {/* Quick Chips */}
           <div className="px-3 py-2 bg-cream-200 border-b-2 border-ink flex flex-wrap gap-1.5">
             {[
@@ -180,8 +301,9 @@ export function AskIrisWidget() {
               <button
                 key={chip}
                 type="button"
+                disabled={isBlocked || loading}
                 onClick={() => sendText(chip)}
-                className="text-[11px] font-display bg-white border border-ink rounded-full px-2.5 py-0.5 shadow-pixel-sm hover:bg-pastel-yellow"
+                className="text-[11px] font-display bg-white border border-ink rounded-full px-2.5 py-0.5 shadow-pixel-sm hover:bg-pastel-yellow disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {chip}
               </button>
@@ -229,7 +351,7 @@ export function AskIrisWidget() {
           >
             <VoiceMicButton
               compact
-              disabled={loading}
+              disabled={loading || isBlocked}
               idleLabel="Voice Iris"
               recordingLabel="Stop"
               onAudioCaptured={handleVoiceAsk}
@@ -237,13 +359,18 @@ export function AskIrisWidget() {
             <input
               type="text"
               value={input}
+              disabled={isBlocked}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={t("iris.placeholder")}
-              className="pixel-input py-1.5 text-sm flex-1"
+              placeholder={
+                isBlocked
+                  ? `Paused for ${formatCountdown(secondsLeft)}...`
+                  : t("iris.placeholder")
+              }
+              className="pixel-input py-1.5 text-sm flex-1 disabled:opacity-50"
             />
             <button
               type="submit"
-              disabled={loading || !input.trim()}
+              disabled={loading || isBlocked || !input.trim()}
               className="pixel-btn bg-ink text-cream-50 px-3 py-2"
               aria-label={t("iris.send")}
             >

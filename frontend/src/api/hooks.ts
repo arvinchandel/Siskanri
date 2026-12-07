@@ -6,6 +6,7 @@ export const queryKeys = {
   health: ["health"] as const,
   hostels: ["meta", "hostels"] as const,
   categories: ["meta", "categories"] as const,
+  pulse: ["meta", "pulse"] as const,
   staff: ["meta", "staff"] as const,
   nearby: (includeResolved: boolean, hostelId?: number, blockId?: number) =>
     ["issues", "nearby", includeResolved, hostelId ?? null, blockId ?? null] as const,
@@ -26,6 +27,10 @@ export function useHostelsQuery() {
 
 export function useCategoriesQuery() {
   return useQuery({ queryKey: queryKeys.categories, queryFn: () => siskanriApi.categories() });
+}
+
+export function useCampusPulseQuery() {
+  return useQuery({ queryKey: queryKeys.pulse, queryFn: () => siskanriApi.campusPulse() });
 }
 
 export function useStaffListQuery(enabled = true) {

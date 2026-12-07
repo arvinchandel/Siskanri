@@ -347,6 +347,13 @@ public final class ApiDtos {
             List<CategoryBreakdownItem> category_breakdown
     ) {}
 
+    public record CampusPulseResponse(
+            Long issues_fixed_this_month,
+            Double avg_resolution_hours,
+            Double student_verified_rate,
+            Long active_campuses
+    ) {}
+
     // ---- AI Proxy DTOs ----
     public record IrisChatRequest(
             @NotBlank @Size(max = 2000) String message,
@@ -356,6 +363,11 @@ public final class ApiDtos {
     public record IrisChatResponse(
             String session_id,
             String reply,
-            Boolean refused_off_topic
+            Boolean refused_off_topic,
+            Integer strikes,
+            Integer max_strikes,
+            Boolean blocked,
+            String blocked_until,
+            Integer retry_after_seconds
     ) {}
 }

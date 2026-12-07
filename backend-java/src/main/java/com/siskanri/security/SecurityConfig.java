@@ -37,7 +37,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/register",
                                 "/api/v1/meta/campuses",
                                 "/api/v1/meta/hostels",
-                                "/api/v1/meta/categories"
+                                "/api/v1/meta/categories",
+                                "/api/v1/meta/pulse"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

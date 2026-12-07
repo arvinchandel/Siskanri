@@ -2,6 +2,7 @@ import { apiClient, rootClient } from "./client";
 import { demoStore } from "./demoStore";
 import type {
   AnalyticsOverviewResponse,
+  CampusPulseResponse,
   CategoryResponse,
   DuplicateCheckResponse,
   DuplicateSuggestionOut,
@@ -66,6 +67,16 @@ export const siskanriApi = {
     if (demoStore.isEnabled()) return demoStore.categories();
     const { data } = await apiClient.get<CategoryResponse[]>("/meta/categories");
     return data;
+  },
+
+  async campusPulse(): Promise<CampusPulseResponse> {
+    if (demoStore.isEnabled()) return demoStore.campusPulse();
+    try {
+      const { data } = await apiClient.get<CampusPulseResponse>("/meta/pulse");
+      return data;
+    } catch {
+      return demoStore.campusPulse();
+    }
   },
 
   async staffList(): Promise<StaffSummaryResponse[]> {
