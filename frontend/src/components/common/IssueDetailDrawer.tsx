@@ -43,9 +43,21 @@ export function IssueDetailDrawer({
       <div className="w-full max-w-xl bg-cream-50 border-l-2 border-ink h-full overflow-y-auto p-5 flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3 border-b-2 border-ink pb-3">
           <div>
-            <span className="font-mono text-xs bg-pastel-yellow border border-ink px-2 py-0.5 rounded font-bold">
-              TICKET #{issueId}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs bg-pastel-yellow border border-ink px-2 py-0.5 rounded font-bold tabular-nums">
+                #SK-{issueId}
+              </span>
+              {issue?.is_auto_escalated && (
+                <span className="font-mono text-[10px] bg-pastel-coral/30 border border-ink px-2 py-0.5 rounded font-bold uppercase">
+                  AUTO-ESCALATED (5+)
+                </span>
+              )}
+              {issue?.escalated_to_warden && (
+                <span className="font-mono text-[10px] bg-[#EF4444] text-white border border-ink px-2 py-0.5 rounded font-bold uppercase">
+                  ESCALATED TO WARDEN
+                </span>
+              )}
+            </div>
             <h2 className="font-display text-lg font-bold mt-2">
               {issue?.title || "Loading ticket details..."}
             </h2>
@@ -79,6 +91,35 @@ export function IssueDetailDrawer({
             <p className="bg-white border-2 border-ink rounded-xl p-3.5 text-sm shadow-pixel-sm">
               {issue.description}
             </p>
+
+            {(issue.photo_url || issue.after_photo_url) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {issue.photo_url && (
+                  <div className="border-2 border-ink rounded-xl bg-white p-2.5 shadow-pixel-sm">
+                    <div className="font-mono text-[10px] font-bold uppercase text-ink-soft mb-1.5">
+                      Reported Issue Photo
+                    </div>
+                    <img
+                      src={issue.photo_url}
+                      alt="Reported issue"
+                      className="w-full h-28 object-cover rounded border border-ink"
+                    />
+                  </div>
+                )}
+                {issue.after_photo_url && (
+                  <div className="border-2 border-ink rounded-xl bg-[#ECFDF5] p-2.5 shadow-pixel-sm">
+                    <div className="font-mono text-[10px] font-bold uppercase text-ink mb-1.5">
+                      Technician &quot;After&quot; Repair Photo
+                    </div>
+                    <img
+                      src={issue.after_photo_url}
+                      alt="After repair proof"
+                      className="w-full h-28 object-cover rounded border border-ink bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             <ScoreBreakdownChip score={issue.score} />
 
@@ -168,10 +209,17 @@ export function IssueDetailDrawer({
                     className="flex flex-wrap items-center justify-between gap-2 text-xs border-l-2 border-ink pl-2.5 py-0.5"
                   >
                     <div>
-                      <span className="font-display font-bold">
-                        {h.from_status ? `${h.from_status} → ` : ""}
-                        {h.to_status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-display font-bold">
+                          {h.from_status ? `${h.from_status} → ` : ""}
+                          {h.to_status}
+                        </span>
+                        {h.actor_role && (
+                          <span className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded border border-ink bg-cream-100">
+                            {h.actor_role}
+                          </span>
+                        )}
+                      </div>
                       {h.note && <div className="text-ink-muted">{h.note}</div>}
                     </div>
                     <span className="font-mono text-[11px] text-ink-soft">

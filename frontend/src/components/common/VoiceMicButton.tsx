@@ -3,18 +3,22 @@ import { useRef, useState } from "react";
 
 interface VoiceMicButtonProps {
   onAudioCaptured: (blob: Blob) => Promise<void> | void;
+  onListeningChange?: (listening: boolean) => void;
   disabled?: boolean;
   idleLabel?: string;
   recordingLabel?: string;
   compact?: boolean;
+  className?: string;
 }
 
 export function VoiceMicButton({
   onAudioCaptured,
+  onListeningChange,
   disabled = false,
   idleLabel = "Voice",
   recordingLabel = "Stop",
-  compact = false
+  compact = false,
+  className = ""
 }: VoiceMicButtonProps) {
   const [recording, setRecording] = useState(false);
   const [micErr, setMicErr] = useState("");
@@ -27,13 +31,16 @@ export function VoiceMicButton({
     if (recording && mediaRecorderRef.current) {
       mediaRecorderRef.current.stop();
       setRecording(false);
+      onListeningChange?.(false);
       return;
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
       // Fallback simulated audio blob when browser lacks microphone permission in headless/preview tests
+      onListeningChange?.(true);
       const dummy = new Blob(["demo-voice"], { type: "audio/webm" });
       await onAudioCaptured(dummy);
+      onListeningChange?.(false);
       return;
     }
 
@@ -60,15 +67,18 @@ export function VoiceMicButton({
 
       recorder.start();
       setRecording(true);
+      onListeningChange?.(true);
     } catch {
       setMicErr("Mic blocked — sending sample audio fallback.");
+      onListeningChange?.(true);
       const fallback = new Blob(["demo-voice"], { type: "audio/webm" });
       await onAudioCaptured(fallback);
+      onListeningChange?.(false);
     }
   }
 
   return (
-    <div className="inline-flex flex-col items-start gap-1">
+    <div className="inline-flex flex-col items-start gap-1 w-full">
       <button
         type="button"
         disabled={disabled}
@@ -76,9 +86,9 @@ export function VoiceMicButton({
         title={recording ? recordingLabel : idleLabel}
         className={`pixel-btn ${
           recording
-            ? "bg-pastel-coral text-white animate-pulse"
+            ? "bg-skyhalftone text-white animate-pulse"
             : "bg-pastel-yellow text-ink"
-        } ${compact ? "px-2.5 py-2 text-xs" : "text-xs sm:text-sm px-3.5 py-2"}`}
+        } ${compact ? "px-2.5 py-2 text-xs" : "text-xs sm:text-sm px-3.5 py-2"} ${className}`}
       >
         {recording ? <Square className="w-4 h-4 fill-current" /> : <Mic className="w-4 h-4" />}
         {!compact && <span>{recording ? recordingLabel : idleLabel}</span>}

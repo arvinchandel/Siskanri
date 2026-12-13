@@ -4,6 +4,7 @@ import com.siskanri.config.ApiException;
 import com.siskanri.domain.*;
 import com.siskanri.dto.ApiDtos.*;
 import com.siskanri.repository.*;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -107,6 +108,9 @@ public class IssueService {
         issue.setStatus(IssueStatus.OPEN);
         issue.setImpactCount(1);
         issue.setIsAnonymousToStaff(Boolean.TRUE.equals(req.is_anonymous_to_staff()));
+        issue.setIsUrgent(Boolean.TRUE.equals(req.is_urgent()));
+        issue.setIsAnonymousPublic(Boolean.TRUE.equals(req.is_anonymous_public()));
+        issue.setIsAutoEscalated(false);
         issue.setSlaDueAt(now.plus(category.getSlaHours(), ChronoUnit.HOURS));
         issue.setUpdatedAt(now);
 
@@ -124,6 +128,7 @@ public class IssueService {
         hist.setFromStatus(null);
         hist.setToStatus(IssueStatus.OPEN.name());
         hist.setChangedById(reporter.getId());
+        hist.setActorRole(reporter.getRole().name());
         hist.setNote("Initial ticket submitted");
         historyRepo.save(hist);
 
@@ -150,14 +155,40 @@ public class IssueService {
     }
 
     public List<IssueSummaryOut> listNearby(UserEntity viewer, Long campusId, Long hostelId, boolean includeResolved) {
+        return listNearby(viewer, campusId, hostelId, null, null, "urgent", includeResolved);
+    }
+
+    public List<IssueSummaryOut> listNearby(
+            UserEntity viewer,
+            Long campusId,
+            Long hostelId,
+            Integer floor,
+            Long categoryId,
+            String sort,
+            boolean includeResolved) {
         List<IssueEntity> all = issueRepo.findAll();
+        Comparator<IssueEntity> cmp;
+        if ("upvotes".equalsIgnoreCase(sort)) {
+            cmp = Comparator.comparing(IssueEntity::getImpactCount, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .reversed()
+                    .thenComparing(IssueEntity::getCachedScore, Comparator.reverseOrder());
+        } else if ("newest".equalsIgnoreCase(sort)) {
+            cmp = Comparator.comparing(IssueEntity::getCreatedAt).reversed();
+        } else {
+            cmp = Comparator.comparing((IssueEntity i) -> Boolean.TRUE.equals(i.getIsAutoEscalated()) || Boolean.TRUE.equals(i.getIsUrgent()))
+                    .reversed()
+                    .thenComparing(IssueEntity::getCachedScore, Comparator.reverseOrder())
+                    .thenComparing(IssueEntity::getCreatedAt, Comparator.reverseOrder());
+        }
+
         return all.stream()
                 .filter(i -> i.getMergedIntoId() == null && i.getStatus() != IssueStatus.MERGED)
                 .filter(i -> includeResolved || i.getStatus() != IssueStatus.RESOLVED)
                 .filter(i -> campusId == null || Objects.equals(i.getCampusId(), campusId))
                 .filter(i -> hostelId == null || Objects.equals(i.getHostelId(), hostelId))
-                .sorted(Comparator.comparing(IssueEntity::getCachedScore).reversed()
-                        .thenComparing(IssueEntity::getCreatedAt).reversed())
+                .filter(i -> floor == null || Objects.equals(i.getFloor(), floor))
+                .filter(i -> categoryId == null || Objects.equals(i.getCategoryId(), categoryId))
+                .sorted(cmp)
                 .map(i -> toSummaryOut(i, viewer))
                 .toList();
     }
@@ -178,27 +209,89 @@ public class IssueService {
 
     @Transactional
     public ImpactConfirmResponse confirmImpact(Long issueId, UserEntity student) {
+        return applyUpvote(issueId, student, false);
+    }
+
+    @Transactional
+    public ImpactConfirmResponse toggleUpvote(Long issueId, UserEntity student) {
+        return applyUpvote(issueId, student, true);
+    }
+
+    private ImpactConfirmResponse applyUpvote(Long issueId, UserEntity student, boolean allowToggle) {
         IssueEntity issue = getIssueOr404(issueId);
-        boolean already = impactRepo.existsByIssueIdAndStudentId(issueId, student.getId());
+        var existingOpt = impactRepo.findByIssueIdAndStudentId(issueId, student.getId());
+        boolean already = existingOpt.isPresent();
+        boolean upvotedNow = already;
+
         if (!already) {
             try {
                 IssueImpactEntity imp = new IssueImpactEntity();
                 imp.setIssueId(issueId);
                 imp.setStudentId(student.getId());
                 impactRepo.save(imp);
-                int count = (int) Math.max(1, impactRepo.countByIssueId(issueId));
-                issue.setImpactCount(count);
+                upvotedNow = true;
             } catch (DataIntegrityViolationException ex) {
                 already = true;
+                upvotedNow = true;
             }
+        } else if (allowToggle) {
+            impactRepo.delete(existingOpt.get());
+            impactRepo.flush();
+            upvotedNow = false;
         }
+
+        int count = (int) Math.max(1, impactRepo.countByIssueId(issueId));
+        issue.setImpactCount(count);
+
+        // Auto-Escalation Rule: 5+ upvotes escalates issue to URGENT FIRST priority
+        if (count >= 5 && !Boolean.TRUE.equals(issue.getIsAutoEscalated())) {
+            issue.setIsAutoEscalated(true);
+            issue.setIsUrgent(true);
+            IssueStatusHistoryEntity escHist = new IssueStatusHistoryEntity();
+            escHist.setIssueId(issue.getId());
+            escHist.setFromStatus(issue.getStatus().name());
+            escHist.setToStatus(issue.getStatus().name());
+            escHist.setChangedById(student.getId());
+            escHist.setActorRole("SYSTEM");
+            escHist.setNote("Auto-escalated to URGENT FIRST after reaching 5+ student upvotes.");
+            historyRepo.save(escHist);
+
+            userRepo.findByRoleAndIsActiveTrueOrderByFullNameAsc(UserRole.WARDEN).forEach(w -> {
+                NotificationEntity n = new NotificationEntity();
+                n.setUserId(w.getId());
+                n.setIssueId(issue.getId());
+                n.setEventType("SLA_ESCALATED");
+                n.setTitle("5+ Upvote Auto-Escalation — #" + issue.getId());
+                n.setMessage("'" + issue.getTitle() + "' reached " + count + " student upvotes and is now URGENT FIRST.");
+                notificationRepo.save(n);
+            });
+        }
+
         CategoryEntity cat = categoryRepo.findById(issue.getCategoryId()).orElseThrow();
         var cfg = scoringService.getEffectiveConfig(issue.getHostelId());
         ScoreBreakdown score = scoringService.computeScore(issue, cat, cfg.ageMultiplierPerHour());
         issue.setCachedScore(score.total_score());
         issue.setUpdatedAt(Instant.now());
         issueRepo.save(issue);
-        return new ImpactConfirmResponse(issueId, issue.getImpactCount(), already, score);
+        return new ImpactConfirmResponse(
+                issueId, issue.getImpactCount(), already, upvotedNow,
+                Boolean.TRUE.equals(issue.getIsAutoEscalated()), score);
+    }
+
+    @Transactional
+    public IssueDetailOut uploadInitialPhoto(Long issueId, UserEntity student, MultipartFile file) {
+        IssueEntity issue = getIssueOr404(issueId);
+        if (!Objects.equals(issue.getReporterId(), student.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only the reporting student can attach an initial photo.");
+        }
+        var stored = storageService.save(issueId, file);
+        issue.setPhotoUrl("/api/v1/issues/" + issueId + "/photo?key=" + stored.storageKey());
+        issue.setUpdatedAt(Instant.now());
+        return toDetailOut(issueRepo.save(issue), student);
+    }
+
+    public byte[] loadPhotoByKey(String key) {
+        return storageService.readBytes(key);
     }
 
     @Transactional
@@ -234,6 +327,74 @@ public class IssueService {
         IssueEntity saved = issueRepo.save(issue);
 
         return toDetailOut(saved, student);
+    }
+
+    @Transactional
+    public IssueDetailOut nudgeWarden(Long issueId, UserEntity student) {
+        IssueEntity issue = getIssueOr404(issueId);
+        if (issue.getStatus() == IssueStatus.RESOLVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Resolved issues cannot be nudged.");
+        }
+        IssueStatusHistoryEntity h = new IssueStatusHistoryEntity();
+        h.setIssueId(issue.getId());
+        h.setFromStatus(issue.getStatus().name());
+        h.setToStatus(issue.getStatus().name());
+        h.setChangedById(student.getId());
+        h.setActorRole("STUDENT");
+        h.setNote("Student nudged Warden for priority follow-up.");
+        historyRepo.save(h);
+
+        userRepo.findByRoleAndIsActiveTrueOrderByFullNameAsc(UserRole.WARDEN).forEach(w -> {
+            NotificationEntity n = new NotificationEntity();
+            n.setUserId(w.getId());
+            n.setIssueId(issue.getId());
+            n.setEventType("SLA_ESCALATED");
+            n.setTitle("Student Nudge — #" + issue.getId());
+            n.setMessage(student.getFullName() + " requested an update on '" + issue.getTitle() + "'.");
+            notificationRepo.save(n);
+        });
+
+        issue.setUpdatedAt(Instant.now());
+        return toDetailOut(issueRepo.save(issue), student);
+    }
+
+    @Transactional
+    public IssueDetailOut addStudentNote(Long issueId, String note, UserEntity student) {
+        IssueEntity issue = getIssueOr404(issueId);
+        IssueStatusHistoryEntity h = new IssueStatusHistoryEntity();
+        h.setIssueId(issue.getId());
+        h.setFromStatus(issue.getStatus().name());
+        h.setToStatus(issue.getStatus().name());
+        h.setChangedById(student.getId());
+        h.setActorRole("STUDENT");
+        h.setNote(note.trim());
+        historyRepo.save(h);
+        issue.setUpdatedAt(Instant.now());
+        return toDetailOut(issueRepo.save(issue), student);
+    }
+
+    @Transactional
+    public IssueDetailOut cancelReport(Long issueId, UserEntity student) {
+        IssueEntity issue = getIssueOr404(issueId);
+        if (!Objects.equals(issue.getReporterId(), student.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only the reporting student can cancel this report.");
+        }
+        if (issue.getStatus() != IssueStatus.OPEN && issue.getStatus() != IssueStatus.IN_REVIEW) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only OPEN or IN_REVIEW reports can be cancelled.");
+        }
+        IssueStatusHistoryEntity h = new IssueStatusHistoryEntity();
+        h.setIssueId(issue.getId());
+        h.setFromStatus(issue.getStatus().name());
+        h.setToStatus(IssueStatus.RESOLVED.name());
+        h.setChangedById(student.getId());
+        h.setActorRole("STUDENT");
+        h.setNote("Report withdrawn / cancelled by student.");
+        historyRepo.save(h);
+
+        issue.setStatus(IssueStatus.RESOLVED);
+        issue.setResolvedAt(Instant.now());
+        issue.setUpdatedAt(Instant.now());
+        return toDetailOut(issueRepo.save(issue), student);
     }
 
     @Transactional
@@ -384,6 +545,27 @@ public class IssueService {
         boolean hasImpact = viewer != null && impactRepo.existsByIssueIdAndStudentId(issue.getId(), viewer.getId());
         boolean isOwn = viewer != null && Objects.equals(issue.getReporterId(), viewer.getId());
 
+        if (!maskForStaff && Boolean.TRUE.equals(issue.getIsAnonymousPublic())
+                && viewer != null && viewer.getRole() == UserRole.STUDENT && !isOwn) {
+            String roomLower = issue.getRoomOrLocation() != null ? issue.getRoomOrLocation().toLowerCase() : "";
+            boolean isCommon = roomLower.contains("common") || roomLower.contains("corridor")
+                    || roomLower.contains("washroom") || roomLower.contains("mess");
+            visibleReporter = isCommon
+                    ? "Floor " + issue.getFloor() + " • Verified Student"
+                    : "Room " + issue.getRoomOrLocation() + " • Verified Student";
+        }
+
+        boolean escalatedToWarden = Boolean.TRUE.equals(issue.getIsUrgent())
+                && issue.getStatus() != IssueStatus.RESOLVED
+                && issue.getStatus() != IssueStatus.MERGED
+                && Duration.between(issue.getUpdatedAt(), Instant.now()).toHours() >= 24;
+
+        String afterPhotoUrl = evidenceRepo.findByIssueIdOrderByCreatedAtAsc(issue.getId()).stream()
+                .filter(ev -> ev.getFilePath() != null && !ev.getFilePath().isBlank())
+                .reduce((first, second) -> second)
+                .map(ev -> "/api/v1/maintenance/evidence/" + ev.getId() + "/file")
+                .orElse(null);
+
         return new IssueSummaryOut(
                 issue.getId(),
                 issue.getCampusId(),
@@ -402,6 +584,12 @@ public class IssueService {
                 scoringService.isOverdue(issue),
                 issue.getIsSlaEscalated(),
                 issue.getIsAnonymousToStaff(),
+                issue.getIsUrgent(),
+                issue.getIsAnonymousPublic(),
+                issue.getIsAutoEscalated(),
+                escalatedToWarden,
+                issue.getPhotoUrl(),
+                afterPhotoUrl,
                 issue.getTitle(),
                 issue.getDescription(),
                 issue.getStatus(),
@@ -432,9 +620,17 @@ public class IssueService {
                         v.getIsConfirmed(), v.getFeedback(), v.getCreatedAt()))
                 .toList();
         var histList = historyRepo.findByIssueIdOrderByCreatedAtAsc(issue.getId()).stream()
-                .map(h -> new StatusHistoryOut(
-                        h.getId(), h.getFromStatus(), h.getToStatus(),
-                        h.getChangedById(), h.getNote(), h.getCreatedAt()))
+                .map(h -> {
+                    String role = h.getActorRole();
+                    if (role == null || role.isBlank()) {
+                        role = userRepo.findById(h.getChangedById())
+                                .map(u -> u.getRole().name())
+                                .orElse("SYSTEM");
+                    }
+                    return new StatusHistoryOut(
+                            h.getId(), h.getFromStatus(), h.getToStatus(),
+                            h.getChangedById(), role, h.getNote(), h.getCreatedAt());
+                })
                 .toList();
 
         return new IssueDetailOut(
@@ -442,7 +638,9 @@ public class IssueService {
                 sum.block_id(), sum.block_name(), sum.floor(), sum.room_or_location(),
                 sum.category_id(), sum.category_name(), sum.sla_hours(), sum.sla_due_at(),
                 sum.sla_remaining_hours(), sum.is_overdue(), sum.is_sla_escalated(),
-                sum.is_anonymous_to_staff(), sum.title(), sum.description(), sum.status(),
+                sum.is_anonymous_to_staff(), sum.is_urgent(), sum.is_anonymous_public(),
+                sum.is_auto_escalated(), sum.escalated_to_warden(), sum.photo_url(), sum.after_photo_url(),
+                sum.title(), sum.description(), sum.status(),
                 sum.impact_count(), sum.score(), sum.reopen_count(), sum.assigned_staff_id(),
                 sum.assigned_staff_name(), sum.has_user_impact(), sum.is_own_report(),
                 sum.reporter_name(), sum.created_at(), sum.updated_at(), sum.resolved_at(),

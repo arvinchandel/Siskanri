@@ -108,9 +108,26 @@ export function useIssueMutations() {
       mutationFn: (id: number) => siskanriApi.confirmImpact(id),
       onSuccess: invalidateIssues
     }),
+    toggleUpvote: useMutation({
+      mutationFn: (id: number) => siskanriApi.toggleUpvote(id),
+      onSuccess: invalidateIssues
+    }),
     verifyIssue: useMutation({
       mutationFn: (vars: { id: number; isConfirmed: boolean; feedback?: string }) =>
         siskanriApi.verifyIssue(vars.id, vars.isConfirmed, vars.feedback),
+      onSuccess: invalidateIssues
+    }),
+    nudgeWarden: useMutation({
+      mutationFn: (id: number) => siskanriApi.nudgeWarden(id),
+      onSuccess: invalidateIssues
+    }),
+    addStudentNote: useMutation({
+      mutationFn: (vars: { id: number; note: string }) =>
+        siskanriApi.addStudentNote(vars.id, vars.note),
+      onSuccess: invalidateIssues
+    }),
+    cancelReport: useMutation({
+      mutationFn: (id: number) => siskanriApi.cancelReport(id),
       onSuccess: invalidateIssues
     }),
     reviewIssue: useMutation({

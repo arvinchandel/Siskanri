@@ -38,7 +38,9 @@ public class ScoringService {
         int impact = Math.max(1, issue.getImpactCount() == null ? 1 : issue.getImpactCount());
         double severity = category.getSeverityWeight();
         double ageComp = round2(ageHours * ageMultiplierPerHour);
-        double total = round2((impact * severity) + ageComp);
+        double urgencyBoost = Boolean.TRUE.equals(issue.getIsUrgent()) ? 10.0 : 0.0;
+        double escalationBoost = Boolean.TRUE.equals(issue.getIsAutoEscalated()) ? 15.0 : 0.0;
+        double total = round2((impact * severity) + ageComp + urgencyBoost + escalationBoost);
         return new ScoreBreakdown(impact, severity, round2(ageHours), ageMultiplierPerHour, ageComp, total);
     }
 

@@ -22,6 +22,9 @@ public class IssueStatusHistoryEntity {
     @Column(name = "changed_by_id", nullable = false)
     private Long changedById;
 
+    @Column(name = "actor_role", length = 20)
+    private String actorRole;
+
     @Column(columnDefinition = "TEXT")
     private String note;
 
@@ -37,6 +40,8 @@ public class IssueStatusHistoryEntity {
     public void setToStatus(String toStatus) { this.toStatus = toStatus; }
     public Long getChangedById() { return changedById; }
     public void setChangedById(Long changedById) { this.changedById = changedById; }
+    public String getActorRole() { return actorRole; }
+    public void setActorRole(String actorRole) { this.actorRole = actorRole; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
     public Instant getCreatedAt() { return createdAt; }

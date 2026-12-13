@@ -41,22 +41,32 @@ public class TriageService {
     public PriorityQueueResponse getPriorityQueue(Long campusId, Long hostelId, String statusFilter, UserEntity warden) {
         try {
             var rows = nativeRepo.queryPriorityQueue(campusId, hostelId, statusFilter);
-            List<IssueSummaryOut> items = rows.stream().map(r -> new IssueSummaryOut(
-                    r.id(), r.campusId(), r.campusShortName(), r.hostelId(), r.hostelName(),
-                    r.blockId(), r.blockName(), r.floor(), r.roomOrLocation(),
-                    r.categoryId(), r.categoryName(), r.slaHours(), r.slaDueAt(),
-                    r.slaRemainingHours(), r.isOverdue(), r.isSlaEscalated(),
-                    r.isAnonymousToStaff(), r.title(), r.description(),
-                    IssueStatus.valueOf(r.status()), r.impactCount(),
-                    new ScoreBreakdown(
-                            r.impactCount(), r.severityWeight(), r.ageHours(),
-                            r.ageMultiplierPerHour(),
-                            Math.round((r.ageHours() * r.ageMultiplierPerHour()) * 100.0) / 100.0,
-                            r.totalScore()),
-                    r.reopenCount(), r.assignedStaffId(), r.assignedStaffName(),
-                    false, false, r.reporterName(),
-                    r.createdAt(), r.updatedAt(), r.resolvedAt()
-            )).toList();
+            List<IssueSummaryOut> items = rows.stream().map(r -> {
+                IssueEntity ent = issueRepo.findById(r.id()).orElse(null);
+                boolean isUrgent = ent != null && Boolean.TRUE.equals(ent.getIsUrgent());
+                boolean isAnonPub = ent != null && Boolean.TRUE.equals(ent.getIsAnonymousPublic());
+                boolean isAutoEsc = ent != null && Boolean.TRUE.equals(ent.getIsAutoEscalated());
+                boolean escToWarden = isUrgent && !"RESOLVED".equals(r.status()) && !"MERGED".equals(r.status())
+                        && java.time.Duration.between(r.updatedAt(), Instant.now()).toHours() >= 24;
+                return new IssueSummaryOut(
+                        r.id(), r.campusId(), r.campusShortName(), r.hostelId(), r.hostelName(),
+                        r.blockId(), r.blockName(), r.floor(), r.roomOrLocation(),
+                        r.categoryId(), r.categoryName(), r.slaHours(), r.slaDueAt(),
+                        r.slaRemainingHours(), r.isOverdue(), r.isSlaEscalated(),
+                        r.isAnonymousToStaff(), isUrgent, isAnonPub, isAutoEsc, escToWarden,
+                        ent != null ? ent.getPhotoUrl() : null, null,
+                        r.title(), r.description(),
+                        IssueStatus.valueOf(r.status()), r.impactCount(),
+                        new ScoreBreakdown(
+                                r.impactCount(), r.severityWeight(), r.ageHours(),
+                                r.ageMultiplierPerHour(),
+                                Math.round((r.ageHours() * r.ageMultiplierPerHour()) * 100.0) / 100.0,
+                                r.totalScore()),
+                        r.reopenCount(), r.assignedStaffId(), r.assignedStaffName(),
+                        false, false, r.reporterName(),
+                        r.createdAt(), r.updatedAt(), r.resolvedAt()
+                );
+            }).toList();
             return new PriorityQueueResponse(items.size(), items);
         } catch (Exception fallbackEx) {
             // Fallback via JPA if SQL view isn't present in test DB

@@ -8,9 +8,12 @@ import com.siskanri.service.IssueService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/issues")
@@ -43,9 +46,12 @@ public class IssueController {
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long campus_id,
             @RequestParam(required = false) Long hostel_id,
+            @RequestParam(required = false) Integer floor,
+            @RequestParam(required = false) Long category_id,
+            @RequestParam(defaultValue = "urgent") String sort,
             @RequestParam(defaultValue = "false") boolean include_resolved) {
         UserEntity viewer = authService.requireUser(principal);
-        return issueService.listNearby(viewer, campus_id, hostel_id, include_resolved);
+        return issueService.listNearby(viewer, campus_id, hostel_id, floor, category_id, sort, include_resolved);
     }
 
     @GetMapping("/my")
@@ -69,6 +75,29 @@ public class IssueController {
         return issueService.confirmImpact(issueId, authService.requireUser(principal));
     }
 
+    @PostMapping("/{issueId}/upvote")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ImpactConfirmResponse toggleUpvote(
+            @PathVariable Long issueId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return issueService.toggleUpvote(issueId, authService.requireUser(principal));
+    }
+
+    @PostMapping(value = "/{issueId}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('STUDENT')")
+    public IssueDetailOut uploadPhoto(
+            @PathVariable Long issueId,
+            @RequestPart("file") MultipartFile file,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return issueService.uploadInitialPhoto(issueId, authService.requireUser(principal), file);
+    }
+
+    @GetMapping("/{issueId}/photo")
+    public ResponseEntity<byte[]> getPhoto(@RequestParam("key") String key) {
+        byte[] bytes = issueService.loadPhotoByKey(key);
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(bytes);
+    }
+
     @PostMapping("/{issueId}/verify")
     @PreAuthorize("hasRole('STUDENT')")
     public IssueDetailOut verify(
@@ -76,5 +105,30 @@ public class IssueController {
             @Valid @RequestBody IssueVerifyRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
         return issueService.verifyOrReopen(issueId, req, authService.requireUser(principal));
+    }
+
+    @PostMapping("/{issueId}/nudge")
+    @PreAuthorize("hasRole('STUDENT')")
+    public IssueDetailOut nudge(
+            @PathVariable Long issueId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return issueService.nudgeWarden(issueId, authService.requireUser(principal));
+    }
+
+    @PostMapping("/{issueId}/notes")
+    @PreAuthorize("hasRole('STUDENT')")
+    public IssueDetailOut addNote(
+            @PathVariable Long issueId,
+            @Valid @RequestBody StudentNoteRequest req,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return issueService.addStudentNote(issueId, req.note(), authService.requireUser(principal));
+    }
+
+    @PostMapping("/{issueId}/cancel")
+    @PreAuthorize("hasRole('STUDENT')")
+    public IssueDetailOut cancel(
+            @PathVariable Long issueId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return issueService.cancelReport(issueId, authService.requireUser(principal));
     }
 }

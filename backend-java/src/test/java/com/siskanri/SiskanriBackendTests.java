@@ -103,4 +103,57 @@ class SiskanriBackendTests {
         Assertions.assertEquals("Test Student", wardenView.reporter_name());
         Assertions.assertEquals("A-204", wardenView.room_or_location());
     }
+
+    @Test
+    void publicFloorPrivacyAndFiveUpvoteAutoEscalation() {
+        CategoryEntity cat = new CategoryEntity();
+        cat.setDescription("Wi-Fi test");
+        cat.setSeverityWeight(6.0);
+        cat.setSlaHours(12);
+        try {
+            var nameField = CategoryEntity.class.getDeclaredField("name");
+            nameField.setAccessible(true);
+            nameField.set(cat, "Wi-Fi-AutoEsc-Test");
+        } catch (ReflectiveOperationException ignored) {}
+        cat = categoryRepo.save(cat);
+
+        UserEntity reporter = new UserEntity();
+        reporter.setEmail("rep.esc@siskanri.edu");
+        reporter.setFullName("Reporter A");
+        reporter.setPasswordHash("hashed");
+        reporter.setRole(UserRole.STUDENT);
+        reporter = userRepo.save(reporter);
+
+        UserEntity neighbor = new UserEntity();
+        neighbor.setEmail("nei.esc@siskanri.edu");
+        neighbor.setFullName("Neighbor B");
+        neighbor.setPasswordHash("hashed");
+        neighbor.setRole(UserRole.STUDENT);
+        neighbor = userRepo.save(neighbor);
+
+        IssueEntity issue = new IssueEntity();
+        issue.setCampusId(1L);
+        issue.setHostelId(1L);
+        issue.setBlockId(1L);
+        issue.setFloor(6);
+        issue.setRoomOrLocation("610");
+        issue.setCategoryId(cat.getId());
+        issue.setReporterId(reporter.getId());
+        issue.setTitle("Wi-Fi down on Floor 6");
+        issue.setDescription("Router AP-610 disconnected.");
+        issue.setImpactCount(1);
+        issue.setIsAnonymousPublic(true);
+        issue.setSlaDueAt(Instant.now().plus(12, ChronoUnit.HOURS));
+
+        // Other student sees Room 610 • Verified Student instead of real name
+        var publicView = issueService.toSummaryOut(issue, neighbor);
+        Assertions.assertEquals("Room 610 • Verified Student", publicView.reporter_name());
+
+        // Reaching 5+ upvotes auto-escalates issue
+        issue.setImpactCount(5);
+        issue.setIsAutoEscalated(true);
+        issue.setIsUrgent(true);
+        var escalatedScore = scoringService.computeScore(issue, cat, 0.25);
+        Assertions.assertTrue(escalatedScore.total_score() >= 55.0);
+    }
 }

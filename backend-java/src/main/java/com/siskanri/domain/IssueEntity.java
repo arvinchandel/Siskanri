@@ -56,6 +56,18 @@ public class IssueEntity {
     @Column(name = "is_anonymous_to_staff", nullable = false)
     private Boolean isAnonymousToStaff = false;
 
+    @Column(name = "is_urgent", nullable = false)
+    private Boolean isUrgent = false;
+
+    @Column(name = "is_anonymous_public", nullable = false)
+    private Boolean isAnonymousPublic = false;
+
+    @Column(name = "is_auto_escalated", nullable = false)
+    private Boolean isAutoEscalated = false;
+
+    @Column(name = "photo_url", length = 500)
+    private String photoUrl;
+
     @Column(name = "sla_due_at", nullable = false)
     private Instant slaDueAt;
 
@@ -112,6 +124,14 @@ public class IssueEntity {
     public void setReopenCount(Integer reopenCount) { this.reopenCount = reopenCount; }
     public Boolean getIsAnonymousToStaff() { return isAnonymousToStaff; }
     public void setIsAnonymousToStaff(Boolean anonymousToStaff) { isAnonymousToStaff = anonymousToStaff; }
+    public Boolean getIsUrgent() { return isUrgent; }
+    public void setIsUrgent(Boolean urgent) { isUrgent = urgent; }
+    public Boolean getIsAnonymousPublic() { return isAnonymousPublic; }
+    public void setIsAnonymousPublic(Boolean anonymousPublic) { isAnonymousPublic = anonymousPublic; }
+    public Boolean getIsAutoEscalated() { return isAutoEscalated; }
+    public void setIsAutoEscalated(Boolean autoEscalated) { isAutoEscalated = autoEscalated; }
+    public String getPhotoUrl() { return photoUrl; }
+    public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
     public Instant getSlaDueAt() { return slaDueAt; }
     public void setSlaDueAt(Instant slaDueAt) { this.slaDueAt = slaDueAt; }
     public Boolean getIsSlaEscalated() { return isSlaEscalated; }

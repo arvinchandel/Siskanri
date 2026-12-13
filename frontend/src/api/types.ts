@@ -150,6 +150,7 @@ export interface StatusHistoryOut {
   from_status: IssueStatus | string | null;
   to_status: IssueStatus | string;
   changed_by_id: number;
+  actor_role?: string;
   note: string | null;
   created_at: string;
 }
@@ -172,6 +173,12 @@ export interface IssueSummaryOut {
   is_overdue?: boolean;
   is_sla_escalated?: boolean;
   is_anonymous_to_staff?: boolean;
+  is_urgent?: boolean;
+  is_anonymous_public?: boolean;
+  is_auto_escalated?: boolean;
+  escalated_to_warden?: boolean;
+  photo_url?: string | null;
+  after_photo_url?: string | null;
   title: string;
   description: string;
   status: IssueStatus;
@@ -205,6 +212,8 @@ export interface IssueCreateRequest {
   title: string;
   description: string;
   is_anonymous_to_staff?: boolean;
+  is_urgent?: boolean;
+  is_anonymous_public?: boolean;
 }
 
 export interface IssueCreateResponse {
@@ -216,6 +225,8 @@ export interface ImpactConfirmResponse {
   issue_id: number;
   impact_count: number;
   already_confirmed: boolean;
+  upvoted?: boolean;
+  is_auto_escalated?: boolean;
   score: ScoreBreakdown;
 }
 

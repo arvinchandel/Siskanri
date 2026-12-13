@@ -139,12 +139,44 @@ export const siskanriApi = {
     return data;
   },
 
+  async toggleUpvote(id: number): Promise<ImpactConfirmResponse> {
+    if (demoStore.isEnabled()) return demoStore.toggleUpvote(id);
+    const { data } = await apiClient.post<ImpactConfirmResponse>(`/issues/${id}/upvote`);
+    return data;
+  },
+
+  async uploadIssuePhoto(id: number, file: File): Promise<IssueDetailOut> {
+    if (demoStore.isEnabled()) return demoStore.uploadIssuePhoto(id, file);
+    const form = new FormData();
+    form.append("file", file);
+    const { data } = await apiClient.post<IssueDetailOut>(`/issues/${id}/photo`, form);
+    return data;
+  },
+
   async verifyIssue(id: number, isConfirmed: boolean, feedback?: string): Promise<IssueDetailOut> {
     if (demoStore.isEnabled()) return demoStore.verifyIssue(id, isConfirmed, feedback);
     const { data } = await apiClient.post<IssueDetailOut>(`/issues/${id}/verify`, {
       is_confirmed: isConfirmed,
       feedback: feedback || null
     });
+    return data;
+  },
+
+  async nudgeWarden(id: number): Promise<IssueDetailOut> {
+    if (demoStore.isEnabled()) return demoStore.nudgeWarden(id);
+    const { data } = await apiClient.post<IssueDetailOut>(`/issues/${id}/nudge`);
+    return data;
+  },
+
+  async addStudentNote(id: number, note: string): Promise<IssueDetailOut> {
+    if (demoStore.isEnabled()) return demoStore.addStudentNote(id, note);
+    const { data } = await apiClient.post<IssueDetailOut>(`/issues/${id}/notes`, { note });
+    return data;
+  },
+
+  async cancelReport(id: number): Promise<IssueDetailOut> {
+    if (demoStore.isEnabled()) return demoStore.cancelReport(id);
+    const { data } = await apiClient.post<IssueDetailOut>(`/issues/${id}/cancel`);
     return data;
   },
 

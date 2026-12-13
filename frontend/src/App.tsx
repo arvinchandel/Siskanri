@@ -119,8 +119,12 @@ export default function App() {
     localStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     if (campusId) handleCampusChange(campusId);
     setUser(res.user);
-    // Keep student on QR report route if they came from a QR link
-    if (route === "/report" || route === "/student/report") {
+    // Keep student on QR / report route if they came from a direct link
+    if (
+      route === "/report" ||
+      route === "/report-issue" ||
+      route === "/student/report"
+    ) {
       return;
     }
     navigate(defaultRouteForRole(res.user.role));
@@ -254,7 +258,9 @@ export default function App() {
     }
 
     const tab =
-      route === "/report" || route === "/student/report"
+      route === "/report" ||
+      route === "/report-issue" ||
+      route === "/student/report"
         ? "report"
         : route === "/my-reports"
         ? "my-reports"

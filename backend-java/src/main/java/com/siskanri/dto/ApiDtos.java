@@ -161,7 +161,9 @@ public final class ApiDtos {
             @NotNull Long category_id,
             @NotBlank @Size(min = 3, max = 200) String title,
             @NotBlank @Size(min = 10, max = 4000) String description,
-            Boolean is_anonymous_to_staff
+            Boolean is_anonymous_to_staff,
+            Boolean is_urgent,
+            Boolean is_anonymous_public
     ) {}
 
     public record EvidenceOut(
@@ -189,6 +191,7 @@ public final class ApiDtos {
             String from_status,
             String to_status,
             Long changed_by_id,
+            String actor_role,
             String note,
             Instant created_at
     ) {}
@@ -211,6 +214,12 @@ public final class ApiDtos {
             Boolean is_overdue,
             Boolean is_sla_escalated,
             Boolean is_anonymous_to_staff,
+            Boolean is_urgent,
+            Boolean is_anonymous_public,
+            Boolean is_auto_escalated,
+            Boolean escalated_to_warden,
+            String photo_url,
+            String after_photo_url,
             String title,
             String description,
             IssueStatus status,
@@ -245,6 +254,12 @@ public final class ApiDtos {
             Boolean is_overdue,
             Boolean is_sla_escalated,
             Boolean is_anonymous_to_staff,
+            Boolean is_urgent,
+            Boolean is_anonymous_public,
+            Boolean is_auto_escalated,
+            Boolean escalated_to_warden,
+            String photo_url,
+            String after_photo_url,
             String title,
             String description,
             IssueStatus status,
@@ -274,12 +289,18 @@ public final class ApiDtos {
             Long issue_id,
             Integer impact_count,
             Boolean already_confirmed,
+            Boolean upvoted,
+            Boolean is_auto_escalated,
             ScoreBreakdown score
     ) {}
 
     public record IssueVerifyRequest(
             @NotNull Boolean is_confirmed,
             @Size(max = 1000) String feedback
+    ) {}
+
+    public record StudentNoteRequest(
+            @NotBlank @Size(min = 2, max = 500) String note
     ) {}
 
     public record ReviewIssueRequest(@Size(max = 500) String note) {}

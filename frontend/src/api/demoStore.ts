@@ -135,8 +135,58 @@ const DEMO_CATEGORIES: CategoryResponse[] = [
     sla_hours: 48,
     is_active: true,
     updated_at: hoursAgoIso(48)
+  },
+  {
+    id: 6,
+    name: "Furniture",
+    description: "Study desks, chairs, bunk beds, cupboard hinges",
+    severity_weight: 4.0,
+    sla_hours: 48,
+    is_active: true,
+    updated_at: hoursAgoIso(48)
+  },
+  {
+    id: 7,
+    name: "Cleaning",
+    description: "Corridor mopping, washroom deep-clean, spill cleanup",
+    severity_weight: 6.5,
+    sla_hours: 12,
+    is_active: true,
+    updated_at: hoursAgoIso(48)
+  },
+  {
+    id: 8,
+    name: "Security",
+    description: "Main gate locks, corridor CCTV, emergency latches",
+    severity_weight: 9.0,
+    sla_hours: 4,
+    is_active: true,
+    updated_at: hoursAgoIso(48)
+  },
+  {
+    id: 9,
+    name: "Other",
+    description: "Water coolers, laundry area, or general hostel upkeep",
+    severity_weight: 4.5,
+    sla_hours: 24,
+    is_active: true,
+    updated_at: hoursAgoIso(48)
   }
 ];
+
+const DEMO_AFTER_PHOTO_SVG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">
+      <rect width="240" height="160" fill="#ECFDF5"/>
+      <rect x="8" y="8" width="224" height="144" rx="8" fill="#FFFFFF" stroke="#141416" stroke-width="4"/>
+      <rect x="24" y="54" width="192" height="22" fill="#94A3B8" stroke="#141416" stroke-width="3"/>
+      <rect x="92" y="42" width="56" height="46" rx="4" fill="#FACC15" stroke="#141416" stroke-width="3"/>
+      <circle cx="120" cy="65" r="10" fill="#4ADE80" stroke="#141416" stroke-width="3"/>
+      <rect x="24" y="106" width="124" height="26" rx="4" fill="#4ADE80" stroke="#141416" stroke-width="3"/>
+      <text x="86" y="123" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle" fill="#141416">VALVE SEALED ✓</text>
+    </svg>`
+  );
 
 const DEMO_STAFF: StaffSummaryResponse[] = [
   { id: 4, full_name: "Ramesh Kumar (Electrician)", email: "ramesh.staff@siskanri.edu", campus_id: 1, hostel_id: 1, active_ticket_count: 2 },
@@ -145,7 +195,7 @@ const DEMO_STAFF: StaffSummaryResponse[] = [
 
 let demoAgeMultiplier = 0.25;
 let demoDupThreshold = 0.35;
-let demoNextId = 105;
+let demoNextId = 107;
 let demoIrisStrikes = 0;
 let demoIrisBlockedUntil: number | null = null;
 
@@ -168,6 +218,12 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     is_overdue: true,
     is_sla_escalated: true,
     is_anonymous_to_staff: false,
+    is_urgent: true,
+    is_anonymous_public: false,
+    is_auto_escalated: true,
+    escalated_to_warden: false,
+    photo_url: null,
+    after_photo_url: null,
     title: "Floor 2 corridor MCB keeps tripping every evening",
     description:
       "Main circuit breaker near room A-204 sparks and trips whenever geysers run concurrently, cutting corridor lights in Marco Polo Hostel(Boys).",
@@ -194,8 +250,8 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     evidence_items: [],
     verifications: [],
     status_history: [
-      { id: 1, from_status: null, to_status: "OPEN", changed_by_id: 2, note: "Reported via student portal", created_at: hoursAgoIso(14.5) },
-      { id: 2, from_status: "OPEN", to_status: "IN_REVIEW", changed_by_id: 1, note: "Escalated for electrician dispatch", created_at: hoursAgoIso(2) }
+      { id: 1, from_status: null, to_status: "OPEN", changed_by_id: 2, actor_role: "STUDENT", note: "Reported via student portal", created_at: hoursAgoIso(14.5) },
+      { id: 2, from_status: "OPEN", to_status: "IN_REVIEW", changed_by_id: 1, actor_role: "WARDEN", note: "Escalated for electrician dispatch", created_at: hoursAgoIso(2) }
     ]
   },
   {
@@ -216,6 +272,12 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     is_overdue: false,
     is_sla_escalated: false,
     is_anonymous_to_staff: true,
+    is_urgent: false,
+    is_anonymous_public: true,
+    is_auto_escalated: false,
+    escalated_to_warden: false,
+    photo_url: null,
+    after_photo_url: DEMO_AFTER_PHOTO_SVG,
     title: "Cold water pipe leaking under sink bay 2",
     description: "PVC elbow joint drips continuously onto the washroom walkway in Nightingale Hostel, causing a slippery floor.",
     status: "AWAITING_VERIFICATION",
@@ -233,7 +295,7 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     assigned_staff_name: "Ramesh Kumar (Electrician)",
     has_user_impact: false,
     is_own_report: true,
-    reporter_name: "Ananya Verma",
+    reporter_name: "Kaustubh Sharma",
     created_at: hoursAgoIso(5.5),
     updated_at: hoursAgoIso(0.5),
     resolved_at: null,
@@ -252,10 +314,10 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     ],
     verifications: [],
     status_history: [
-      { id: 3, from_status: null, to_status: "OPEN", changed_by_id: 2, note: null, created_at: hoursAgoIso(5.5) },
-      { id: 4, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, note: "Assigned on morning shift", created_at: hoursAgoIso(4) },
-      { id: 5, from_status: "ASSIGNED", to_status: "IN_PROGRESS", changed_by_id: 4, note: "Spares collected", created_at: hoursAgoIso(2) },
-      { id: 6, from_status: "IN_PROGRESS", to_status: "AWAITING_VERIFICATION", changed_by_id: 4, note: "Pressure tested 20 min", created_at: hoursAgoIso(0.5) }
+      { id: 3, from_status: null, to_status: "OPEN", changed_by_id: 2, actor_role: "STUDENT", note: "Initial floor report", created_at: hoursAgoIso(5.5) },
+      { id: 4, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, actor_role: "WARDEN", note: "Assigned on morning shift", created_at: hoursAgoIso(4) },
+      { id: 5, from_status: "ASSIGNED", to_status: "IN_PROGRESS", changed_by_id: 4, actor_role: "STAFF", note: "Spares collected", created_at: hoursAgoIso(2) },
+      { id: 6, from_status: "IN_PROGRESS", to_status: "AWAITING_VERIFICATION", changed_by_id: 4, actor_role: "STAFF", note: "Pressure tested 20 min", created_at: hoursAgoIso(0.5) }
     ]
   },
   {
@@ -348,7 +410,112 @@ const DEMO_ISSUES: IssueDetailOut[] = [
     evidence_items: [],
     verifications: [],
     status_history: [
-      { id: 9, from_status: null, to_status: "OPEN", changed_by_id: 6, note: "Reported at Baddi campus", created_at: hoursAgoIso(9.5) }
+      { id: 9, from_status: null, to_status: "OPEN", changed_by_id: 6, actor_role: "STUDENT", note: "Reported at Baddi campus", created_at: hoursAgoIso(9.5) }
+    ]
+  },
+  {
+    id: 105,
+    campus_id: 1,
+    campus_short_name: "Punjab (Rajpura)",
+    hostel_id: 1,
+    hostel_name: "Marco Polo Hostel(Boys)",
+    block_id: 1,
+    block_name: "Wing A",
+    floor: 2,
+    room_or_location: "A-204 & Study Bay",
+    category_id: 3,
+    category_name: "Network / Wi-Fi",
+    sla_hours: 12,
+    sla_due_at: hoursAgoIso(15),
+    sla_remaining_hours: -15.0,
+    is_overdue: true,
+    is_sla_escalated: true,
+    is_anonymous_to_staff: false,
+    is_urgent: true,
+    is_anonymous_public: false,
+    is_auto_escalated: false,
+    escalated_to_warden: true,
+    photo_url: null,
+    after_photo_url: null,
+    title: "Wing A Floor 2 Wi-Fi drops packets every 10 minutes",
+    description: "Chitkara-Student SSID disconnects repeatedly near A-204 and study cubicles during evening lectures.",
+    status: "OPEN",
+    impact_count: 4,
+    score: {
+      impact_count: 4,
+      severity_weight: 6.0,
+      age_hours: 27.0,
+      age_multiplier_per_hour: 0.25,
+      age_component: 6.75,
+      total_score: 40.75
+    },
+    reopen_count: 0,
+    assigned_staff_id: null,
+    assigned_staff_name: null,
+    has_user_impact: false,
+    is_own_report: true,
+    reporter_name: "Kaustubh Sharma",
+    created_at: hoursAgoIso(27.0),
+    updated_at: hoursAgoIso(27.0),
+    resolved_at: null,
+    merged_into_id: null,
+    evidence_items: [],
+    verifications: [],
+    status_history: [
+      { id: 10, from_status: null, to_status: "OPEN", changed_by_id: 2, actor_role: "STUDENT", note: "Urgent Wi-Fi outage logged", created_at: hoursAgoIso(27.0) }
+    ]
+  },
+  {
+    id: 106,
+    campus_id: 1,
+    campus_short_name: "Punjab (Rajpura)",
+    hostel_id: 1,
+    hostel_name: "Marco Polo Hostel(Boys)",
+    block_id: 1,
+    block_name: "Wing A",
+    floor: 2,
+    room_or_location: "A-210",
+    category_id: 6,
+    category_name: "Furniture",
+    sla_hours: 48,
+    sla_due_at: hoursFromNowIso(39),
+    sla_remaining_hours: 39.0,
+    is_overdue: false,
+    is_sla_escalated: false,
+    is_anonymous_to_staff: false,
+    is_urgent: false,
+    is_anonymous_public: true,
+    is_auto_escalated: false,
+    escalated_to_warden: false,
+    photo_url: null,
+    after_photo_url: null,
+    title: "Study desk drawer rail jammed and sharp metal edge exposed",
+    description: "Desk drawer inside A-210 needs replacement slider rails before evening study hours.",
+    status: "ASSIGNED",
+    impact_count: 2,
+    score: {
+      impact_count: 2,
+      severity_weight: 4.0,
+      age_hours: 9.0,
+      age_multiplier_per_hour: 0.25,
+      age_component: 2.25,
+      total_score: 10.25
+    },
+    reopen_count: 0,
+    assigned_staff_id: 4,
+    assigned_staff_name: "Ramesh Kumar (Electrician)",
+    has_user_impact: false,
+    is_own_report: false,
+    reporter_name: "Arjun Mehta",
+    created_at: hoursAgoIso(9.0),
+    updated_at: hoursAgoIso(3.0),
+    resolved_at: null,
+    merged_into_id: null,
+    evidence_items: [],
+    verifications: [],
+    status_history: [
+      { id: 11, from_status: null, to_status: "OPEN", changed_by_id: 8, actor_role: "STUDENT", note: "Reported from A-210", created_at: hoursAgoIso(9.0) },
+      { id: 12, from_status: "OPEN", to_status: "ASSIGNED", changed_by_id: 1, actor_role: "WARDEN", note: "Queued for carpenter round", created_at: hoursAgoIso(3.0) }
     ]
   }
 ];
@@ -413,14 +580,30 @@ function recalc(issue: IssueDetailOut, viewer?: UserResponse): IssueDetailOut {
   const ageHours = Number(
     ((Date.now() - new Date(issue.created_at).getTime()) / 3600000).toFixed(2)
   );
+  const hoursSinceUpdate =
+    (Date.now() - new Date(issue.updated_at).getTime()) / 3600000;
+  const autoEsc = Boolean(issue.is_auto_escalated) || issue.impact_count >= 5;
+  const urgent = Boolean(issue.is_urgent) || autoEsc;
   const ageComp = Number((ageHours * demoAgeMultiplier).toFixed(2));
-  const total = Number((issue.impact_count * s + ageComp).toFixed(2));
+  const boost = (urgent ? 10 : 0) + (autoEsc ? 15 : 0);
+  const total = Number((issue.impact_count * s + ageComp + boost).toFixed(2));
   const maskForStaff = Boolean(issue.is_anonymous_to_staff) && viewer?.role === "STAFF";
+  const maskPublic =
+    Boolean(issue.is_anonymous_public) && viewer?.role === "STUDENT" && !issue.is_own_report;
+  const escalatedToWarden =
+    urgent && issue.status !== "RESOLVED" && hoursSinceUpdate >= 24;
   return {
     ...issue,
     category_name: cat ? cat.name : issue.category_name,
     sla_hours: cat?.sla_hours ?? issue.sla_hours ?? 12,
-    reporter_name: maskForStaff ? "Anonymous Student (Warden-Only)" : issue.reporter_name,
+    is_urgent: urgent,
+    is_auto_escalated: autoEsc,
+    escalated_to_warden: escalatedToWarden,
+    reporter_name: maskForStaff
+      ? "Anonymous Student (Warden-Only)"
+      : maskPublic
+      ? `${issue.room_or_location} • Verified Student`
+      : issue.reporter_name,
     room_or_location: maskForStaff
       ? `Protected Room (Floor ${issue.floor})`
       : issue.room_or_location,
@@ -526,6 +709,7 @@ export const demoStore = {
     const created: IssueDetailOut = recalc({
       id: newId,
       campus_id: hostel.campus_id,
+      campus_short_name: hostel.campus_id === 1 ? "Punjab (Rajpura)" : "HP (Baddi)",
       hostel_id: hostel.id,
       hostel_name: hostel.name,
       block_id: block.id,
@@ -540,6 +724,12 @@ export const demoStore = {
       is_overdue: false,
       is_sla_escalated: false,
       is_anonymous_to_staff: Boolean(payload.is_anonymous_to_staff),
+      is_urgent: Boolean(payload.is_urgent),
+      is_anonymous_public: Boolean(payload.is_anonymous_public),
+      is_auto_escalated: false,
+      escalated_to_warden: false,
+      photo_url: null,
+      after_photo_url: null,
       title: payload.title,
       description: payload.description,
       status: "OPEN",
@@ -550,7 +740,7 @@ export const demoStore = {
         age_hours: 0,
         age_multiplier_per_hour: demoAgeMultiplier,
         age_component: 0,
-        total_score: cat.severity_weight
+        total_score: cat.severity_weight + (payload.is_urgent ? 10 : 0)
       },
       reopen_count: 0,
       assigned_staff_id: null,
@@ -565,11 +755,25 @@ export const demoStore = {
       evidence_items: [],
       verifications: [],
       status_history: [
-        { id: Date.now(), from_status: null, to_status: "OPEN", changed_by_id: user.id, note: "Submitted in Sandbox", created_at: now }
+        {
+          id: Date.now(),
+          from_status: null,
+          to_status: "OPEN",
+          changed_by_id: user.id,
+          actor_role: "STUDENT",
+          note: payload.is_urgent ? "Urgent floor issue submitted" : "Submitted via Student Portal",
+          created_at: now
+        }
       ]
     });
     DEMO_ISSUES.unshift(created);
     return { issue: created, duplicate_suggestions: [] };
+  },
+  uploadIssuePhoto(id: number, file: File): IssueDetailOut {
+    const item = DEMO_ISSUES.find((i) => i.id === id);
+    if (!item) throw new Error("Issue not found.");
+    item.photo_url = URL.createObjectURL(file);
+    return recalc(item, activeDemoUser());
   },
   confirmImpact(id: number): ImpactConfirmResponse {
     const item = DEMO_ISSUES.find((i) => i.id === id);
@@ -579,12 +783,62 @@ export const demoStore = {
       item.impact_count += 1;
       item.has_user_impact = true;
     }
-    const upd = recalc(item);
+    if (item.impact_count >= 5 && !item.is_auto_escalated) {
+      item.is_auto_escalated = true;
+      item.is_urgent = true;
+      item.status_history.push({
+        id: Date.now(),
+        from_status: item.status,
+        to_status: item.status,
+        changed_by_id: activeDemoUser().id,
+        actor_role: "SYSTEM",
+        note: "Auto-escalated to URGENT FIRST after reaching 5+ student upvotes",
+        created_at: new Date().toISOString()
+      });
+    }
+    const upd = recalc(item, activeDemoUser());
     item.score = upd.score;
     return {
       issue_id: id,
       impact_count: item.impact_count,
       already_confirmed: already,
+      upvoted: true,
+      is_auto_escalated: Boolean(upd.is_auto_escalated),
+      score: upd.score
+    };
+  },
+  toggleUpvote(id: number): ImpactConfirmResponse {
+    const item = DEMO_ISSUES.find((i) => i.id === id);
+    if (!item) throw new Error("Issue not found.");
+    const nextUpvoted = !item.has_user_impact;
+    if (nextUpvoted) {
+      item.impact_count += 1;
+      item.has_user_impact = true;
+      if (item.impact_count >= 5 && !item.is_auto_escalated) {
+        item.is_auto_escalated = true;
+        item.is_urgent = true;
+        item.status_history.push({
+          id: Date.now(),
+          from_status: item.status,
+          to_status: item.status,
+          changed_by_id: activeDemoUser().id,
+          actor_role: "SYSTEM",
+          note: "Auto-escalated to URGENT FIRST after reaching 5+ student upvotes",
+          created_at: new Date().toISOString()
+        });
+      }
+    } else {
+      item.impact_count = Math.max(1, item.impact_count - 1);
+      item.has_user_impact = false;
+    }
+    const upd = recalc(item, activeDemoUser());
+    item.score = upd.score;
+    return {
+      issue_id: id,
+      impact_count: item.impact_count,
+      already_confirmed: !nextUpvoted,
+      upvoted: nextUpvoted,
+      is_auto_escalated: Boolean(upd.is_auto_escalated),
       score: upd.score
     };
   },
@@ -598,14 +852,77 @@ export const demoStore = {
       from_status: item.status,
       to_status: next,
       changed_by_id: activeDemoUser().id,
-      note: feedback || (isConfirmed ? "Verified fixed by student" : "Reopened by student"),
+      actor_role: "STUDENT",
+      note: feedback || (isConfirmed ? "Confirmed fixed by student" : "Reopened — still broken"),
       created_at: now
     });
     item.status = next;
     item.updated_at = now;
     if (isConfirmed) item.resolved_at = now;
-    else item.reopen_count += 1;
-    return recalc(item);
+    else {
+      item.reopen_count += 1;
+      item.escalated_to_warden = true;
+    }
+    return recalc(item, activeDemoUser());
+  },
+  nudgeWarden(id: number): IssueDetailOut {
+    const item = DEMO_ISSUES.find((i) => i.id === id);
+    if (!item) throw new Error("Issue not found.");
+    const now = new Date().toISOString();
+    item.status_history.push({
+      id: Date.now(),
+      from_status: item.status,
+      to_status: item.status,
+      changed_by_id: activeDemoUser().id,
+      actor_role: "STUDENT",
+      note: "Student nudged Warden for priority follow-up.",
+      created_at: now
+    });
+    item.updated_at = now;
+    DEMO_NOTIFICATIONS.unshift({
+      id: Date.now(),
+      issue_id: item.id,
+      event_type: "SLA_ESCALATED",
+      title: `Student Nudge — #${item.id}`,
+      message: `${activeDemoUser().full_name} nudged the Warden for an update on '${item.title}'.`,
+      is_read: false,
+      created_at: now
+    });
+    return recalc(item, activeDemoUser());
+  },
+  addStudentNote(id: number, note: string): IssueDetailOut {
+    const item = DEMO_ISSUES.find((i) => i.id === id);
+    if (!item) throw new Error("Issue not found.");
+    const now = new Date().toISOString();
+    item.status_history.push({
+      id: Date.now(),
+      from_status: item.status,
+      to_status: item.status,
+      changed_by_id: activeDemoUser().id,
+      actor_role: "STUDENT",
+      note: note.trim(),
+      created_at: now
+    });
+    item.updated_at = now;
+    return recalc(item, activeDemoUser());
+  },
+  cancelReport(id: number): IssueDetailOut {
+    const item = DEMO_ISSUES.find((i) => i.id === id);
+    if (!item) throw new Error("Issue not found.");
+    const now = new Date().toISOString();
+    item.status_history.push({
+      id: Date.now(),
+      from_status: item.status,
+      to_status: "RESOLVED",
+      changed_by_id: activeDemoUser().id,
+      actor_role: "STUDENT",
+      note: "Report withdrawn / cancelled by student.",
+      created_at: now
+    });
+    item.status = "RESOLVED";
+    item.resolved_at = now;
+    item.updated_at = now;
+    return recalc(item, activeDemoUser());
   },
   triageQueue(): PriorityQueueResponse {
     const items = DEMO_ISSUES.filter((i) => !i.merged_into_id && i.status !== "RESOLVED")
