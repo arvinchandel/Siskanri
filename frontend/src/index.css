@@ -103,4 +103,59 @@
       1px -1px 0px #111827,
       -1px 1px 0px #111827;
   }
+
+  .pixel-hero-accent {
+    text-shadow: 2px 2px 0px #FACC15;
+  }
+
+  .retro-pinstripes {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      #141416 0px,
+      #141416 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .tactile-btn {
+    @apply transition-all duration-150 ease-out cursor-pointer select-none;
+  }
+
+  .tactile-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0px #141416;
+  }
+
+  .tactile-btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px #141416;
+  }
+}
+
+@keyframes irisWavePulse {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.iris-wave-bar {
+  transform-origin: center;
+  animation: irisWavePulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iris-wave-bar,
+  .animate-pulse {
+    animation: none !important;
+  }
+  .tactile-btn {
+    transition: none !important;
+  }
 }

@@ -1,7 +1,8 @@
-import { Bot, Clock, MessageSquare, Send, ShieldAlert, Sparkles, X } from "lucide-react";
+import { Bot, Clock, Send, ShieldAlert, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "../../api/client";
+import { demoStore } from "../../api/demoStore";
 import { siskanriApi } from "../../api/siskanriApi";
 import type { IrisMessageOut } from "../../api/types";
 import { VoiceMicButton } from "../common/VoiceMicButton";
@@ -43,7 +44,7 @@ function formatCountdown(seconds: number): string {
   return `${mins}:${secs}`;
 }
 
-export function AskIrisWidget() {
+export function AskIrisWidget({ isGuest = false }: { isGuest?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(() =>
@@ -94,7 +95,7 @@ export function AskIrisWidget() {
   }, [guardrail.blockedUntil]);
 
   useEffect(() => {
-    if (!open || !sessionId) return;
+    if (!open || !sessionId || isGuest) return;
     siskanriApi
       .irisSessionDetail(sessionId)
       .then((detail) => {
@@ -144,7 +145,9 @@ export function AskIrisWidget() {
     setMessages((prev) => [...prev, optimisticUser]);
     setLoading(true);
     try {
-      const res = await siskanriApi.irisChat(trimmed, sessionId);
+      const res = isGuest
+        ? demoStore.irisChat(trimmed, sessionId)
+        : await siskanriApi.irisChat(trimmed, sessionId);
       if (res.session_id !== sessionId) {
         setSessionId(res.session_id);
         localStorage.setItem(IRIS_SESSION_KEY, res.session_id);
@@ -171,7 +174,9 @@ export function AskIrisWidget() {
     setErr("");
     setLoading(true);
     try {
-      const res = await siskanriApi.voiceAskIris(blob, sessionId);
+      const res = isGuest
+        ? demoStore.voiceAskIris(sessionId)
+        : await siskanriApi.voiceAskIris(blob, sessionId);
       if (res.session_id !== sessionId) {
         setSessionId(res.session_id);
         localStorage.setItem(IRIS_SESSION_KEY, res.session_id);
@@ -213,16 +218,16 @@ export function AskIrisWidget() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className="fixed bottom-6 right-6 z-40">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`pixel-btn ${
-            isBlocked ? "bg-pastel-coral text-white" : "bg-pastel-yellow text-ink"
-          } shadow-pixel-lg px-4 py-3 text-sm`}
+          className={`tactile-btn inline-flex items-center gap-2 rounded-xl border-2 border-[#141416] ${
+            isBlocked ? "bg-pastel-coral text-white" : "bg-[#FACC15] text-[#141416]"
+          } px-4 py-2.5 font-sans font-semibold text-sm shadow-[4px_4px_0px_#141416]`}
         >
-          <MessageSquare className="w-5 h-5" />
+          <Sparkles className="w-4 h-4 shrink-0" />
           <span>{isBlocked ? `Iris Paused (${formatCountdown(secondsLeft)})` : t("iris.fabLabel")}</span>
         </button>
       ) : (

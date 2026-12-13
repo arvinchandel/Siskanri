@@ -1,10 +1,9 @@
 import { Bell, LogOut, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { getCampusConfig, type CampusId } from "../../data/campuses";
 import type { UserResponse } from "../../api/types";
+import { getCampusConfig, type CampusId } from "../../data/campuses";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 import { PixelAvatar } from "../ui/PixelAvatar";
-import { PixelButton } from "../ui/PixelPrimitives";
 import { SiskanriMark } from "../ui/SiskanriLogo";
 
 interface TopNavbarProps {
@@ -31,56 +30,70 @@ export function TopNavbar({
   const { t } = useTranslation();
   const campus = getCampusConfig(activeCampusId);
 
-  const navItems: Array<{ path: string; label: string }> = !user
-    ? [{ path: "/", label: t("nav.home") }]
-    : user.role === "STUDENT"
-    ? [
-        { path: "/nearby", label: t("nav.studentPortal") },
-        { path: "/report", label: t("nav.reportIssue") },
-        { path: "/my-reports", label: t("nav.myReports") }
-      ]
-    : user.role === "WARDEN"
-    ? [{ path: "/triage", label: t("nav.wardenDesk") }]
-    : [{ path: "/maintenance", label: t("nav.staffBoard") }];
+  const navItems: Array<{ path: string; label: string }> =
+    user?.role === "WARDEN"
+      ? [
+          { path: "/triage", label: t("nav.wardenDesk") },
+          { path: "/notifications", label: t("nav.notifications") },
+          { path: "/profile", label: t("nav.profile") }
+        ]
+      : user?.role === "STAFF"
+      ? [
+          { path: "/maintenance", label: t("nav.staffBoard") },
+          { path: "/notifications", label: t("nav.notifications") },
+          { path: "/profile", label: t("nav.profile") }
+        ]
+      : [
+          { path: user ? "/nearby" : "/login", label: t("nav.studentPortal") },
+          { path: user ? "/report" : "/login", label: t("nav.reportIssue") },
+          { path: user ? "/my-reports" : "/login", label: t("nav.myReports") }
+        ];
 
   return (
-    <header className="sticky top-2 z-40 max-w-7xl mx-auto px-3 sm:px-6 pt-2">
-      <div className="bg-cream-200/95 backdrop-blur border-2 border-ink rounded-full shadow-pixel px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-        {/* Brand + Campus Pill */}
-        <div className="flex items-center gap-2.5">
+    <header className="sticky top-0 z-40 px-4 sm:px-6 pt-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-5 h-16 rounded-xl bg-[#FAFAF7] border-2 border-[#141416] shadow-[4px_4px_0px_#141416] flex items-center justify-between gap-3">
+        {/* Left: Emblem + Wordmark + Campus Pill */}
+        <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => onNavigate("/")}
-            className="inline-flex items-center gap-2 font-display font-bold text-lg tracking-wide hover:opacity-80"
+            className="inline-flex items-center gap-2.5 text-left hover:opacity-85 transition-opacity"
           >
             <SiskanriMark size={30} withFrame />
-            <span>{t("app.brand")}</span>
+            <div className="leading-none">
+              <div className="font-display font-bold text-[17px] tracking-wide text-[#141416]">
+                {t("app.brand")}
+              </div>
+              <div className="hidden sm:block font-mono text-[9px] tracking-[0.08em] text-[#52525B] uppercase mt-0.5">
+                {t("app.tagline")}
+              </div>
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate(user ? "/profile" : "/login")}
             title={campus.name}
-            className="hidden md:inline-flex items-center gap-1.5 bg-white border-[1.5px] border-ink rounded-full px-3 py-1 font-display text-xs font-bold text-ink shadow-pixel-sm hover:bg-pastel-yellow"
+            className="hidden md:inline-flex items-center gap-1.5 bg-white border-[1.5px] border-[#141416] rounded-full px-2.5 py-1 font-sans text-xs font-semibold text-[#141416] shadow-[2px_2px_0px_#141416] hover:bg-[#FACC15] transition-colors whitespace-nowrap"
           >
-            <MapPin className="w-3.5 h-3.5 text-skyhalftone" />
+            <MapPin className="w-3.5 h-3.5 text-skyhalftone shrink-0" />
             <span>{campus.shortName}</span>
           </button>
         </div>
 
-        {/* Pixelify Sans Navbar Links */}
-        <nav className="flex flex-wrap items-center gap-1 sm:gap-2">
+        {/* Center: Evenly Spaced Links with Crisp Hover Underlines */}
+        <nav className="hidden lg:flex items-center gap-7">
           {navItems.map((item) => {
-            const active = route === item.path;
+            const active = route === item.path && user !== null;
             return (
               <button
-                key={item.path}
+                key={item.label}
                 type="button"
                 onClick={() => onNavigate(item.path)}
-                className={`px-3.5 py-1.5 rounded-full font-display text-[15px] font-bold border-[1.5px] transition-all ${
+                className={`relative py-1 font-sans text-sm font-semibold whitespace-nowrap transition-colors ${
                   active
-                    ? "bg-pastel-yellow border-ink shadow-pixel-sm text-ink"
-                    : "border-transparent text-ink hover:border-ink hover:bg-white"
+                    ? "text-[#141416] underline decoration-2 underline-offset-4 decoration-[#141416]"
+                    : "text-[#3F3F46] hover:text-[#141416] hover:underline hover:decoration-2 hover:underline-offset-4"
                 }`}
               >
                 {item.label}
@@ -89,8 +102,8 @@ export function TopNavbar({
           })}
         </nav>
 
-        {/* Right Utilities */}
-        <div className="flex items-center gap-2">
+        {/* Right: Language Dropdown + Notification Bell + Avatar + Compact Action */}
+        <div className="flex items-center gap-2 shrink-0">
           <LanguageSwitcher />
 
           {user ? (
@@ -99,11 +112,11 @@ export function TopNavbar({
                 type="button"
                 onClick={() => onNavigate("/notifications")}
                 aria-label={t("nav.notifications")}
-                className="relative p-2 bg-white border-[1.5px] border-ink rounded-full shadow-pixel-sm hover:bg-pastel-yellow transition-colors"
+                className="relative w-8 h-8 rounded-lg bg-white border-[1.5px] border-[#141416] shadow-[2px_2px_0px_#141416] flex items-center justify-center hover:bg-[#FACC15] transition-colors shrink-0"
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-4 h-4 text-[#141416]" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-pastel-coral text-white border border-ink rounded-full min-w-[18px] h-[18px] px-1 text-[11px] font-mono font-bold flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#141416] text-[#FACC15] border border-[#141416] rounded px-1 min-w-[16px] h-[16px] text-[10px] font-mono font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}
@@ -113,43 +126,40 @@ export function TopNavbar({
                 type="button"
                 onClick={() => (onOpenAvatarModal ? onOpenAvatarModal() : onNavigate("/profile"))}
                 title={`${user.full_name} (${user.role})`}
-                className="flex items-center gap-2 bg-white border-[1.5px] border-ink rounded-full pl-1 pr-3 py-0.5 shadow-pixel-sm hover:bg-cream-50"
+                className="inline-flex items-center gap-2 bg-white border-[1.5px] border-[#141416] rounded-lg pl-1 pr-2.5 py-0.5 shadow-[2px_2px_0px_#141416] hover:bg-[#FAFAF7] transition-colors shrink-0"
               >
-                <PixelAvatar avatarId={avatarId} size={30} />
-                <span className="hidden sm:inline font-display text-sm font-bold truncate max-w-[110px]">
+                <PixelAvatar avatarId={avatarId} size={24} />
+                <span className="hidden sm:inline font-sans text-xs font-semibold text-[#141416] whitespace-nowrap max-w-[90px] truncate">
                   {user.full_name.split(" ")[0]}
                 </span>
               </button>
 
               <button
                 type="button"
-                onClick={() => onNavigate("/profile")}
-                className={`hidden md:inline-block px-3 py-1.5 rounded-full font-display text-[14px] font-bold border-[1.5px] ${
-                  route === "/profile"
-                    ? "bg-pastel-blue border-ink"
-                    : "bg-white border-ink hover:bg-pastel-yellow"
-                }`}
-              >
-                {t("nav.profile")}
-              </button>
-
-              <button
-                type="button"
                 onClick={onLogout}
                 title={t("nav.logout")}
-                className="p-2 bg-white border-[1.5px] border-ink rounded-full shadow-pixel-sm hover:bg-pastel-coral hover:text-white transition-colors"
+                aria-label={t("nav.logout")}
+                className="w-8 h-8 rounded-lg bg-white border-[1.5px] border-[#141416] shadow-[2px_2px_0px_#141416] flex items-center justify-center hover:bg-pastel-coral hover:text-white transition-colors shrink-0"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
               </button>
             </>
           ) : (
             <div className="flex items-center gap-2">
-              <PixelButton variant="white" size="sm" onClick={() => onNavigate("/login")}>
+              <button
+                type="button"
+                onClick={() => onNavigate("/login")}
+                className="tactile-btn px-3 py-1.5 rounded-lg bg-white border-[1.5px] border-[#141416] shadow-[2px_2px_0px_#141416] font-sans text-xs font-semibold text-[#141416] whitespace-nowrap"
+              >
                 {t("nav.login")}
-              </PixelButton>
-              <PixelButton variant="yellow" size="sm" onClick={() => onNavigate("/register")}>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("/register")}
+                className="tactile-btn px-3 py-1.5 rounded-lg bg-[#FACC15] border-[1.5px] border-[#141416] shadow-[2px_2px_0px_#141416] font-sans text-xs font-bold text-[#141416] whitespace-nowrap"
+              >
                 {t("nav.register")}
-              </PixelButton>
+              </button>
             </div>
           )}
         </div>

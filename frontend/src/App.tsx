@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 import { TOKEN_STORAGE_KEY } from "./api/client";
 import { demoStore } from "./api/demoStore";
@@ -271,7 +272,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-pixel-grid text-ink">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col bg-pixel-grid text-ink">
       <StateLangConsentBanner />
 
       <TopNavbar
@@ -289,7 +291,7 @@ export default function App() {
 
       <IllustratedFooter onNavigate={navigate} />
 
-      {user && <AskIrisWidget />}
+      <AskIrisWidget isGuest={!user} />
 
       <IssueDetailDrawer
         issueId={inspectIssueId}
@@ -304,6 +306,7 @@ export default function App() {
           onClose={() => setAvatarModalOpen(false)}
         />
       )}
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

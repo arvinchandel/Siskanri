@@ -22,8 +22,8 @@ export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
 
   return (
-    <label className="inline-flex items-center gap-1.5 bg-white border-[1.5px] border-ink rounded-full px-3 py-1 shadow-pixel-sm text-xs font-display font-bold cursor-pointer">
-      <Globe2 className="w-3.5 h-3.5 shrink-0" />
+    <label className="inline-flex items-center gap-1.5 bg-white border-[1.5px] border-[#141416] rounded-lg px-2.5 py-1 shadow-[2px_2px_0px_#141416] text-xs font-sans font-semibold cursor-pointer whitespace-nowrap shrink-0 hover:bg-[#FAFAF7] transition-colors">
+      <Globe2 className="w-3.5 h-3.5 shrink-0 text-[#141416]" />
       <select
         aria-label="Language"
         value={(i18n.language as SupportedLang) || "en"}
@@ -35,7 +35,7 @@ export function LanguageSwitcher() {
           }
           setAppLanguage(val as SupportedLang);
         }}
-        className="bg-transparent outline-none cursor-pointer text-xs font-semibold font-sans"
+        className="bg-transparent outline-none cursor-pointer text-xs font-semibold font-sans text-[#141416]"
       >
         {SUPPORTED_LANGUAGES.map((lang) => (
           <option key={lang.code} value={lang.code}>
