@@ -343,7 +343,7 @@ export function MyReportsView({
                   {item.escalated_to_warden && (
                     <div>
                       <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-[#141416] bg-[#EF4444] text-white">
-                        <ShieldAlert className="w-3 h-3" /> ESCALATED TO WARDEN (&gt;24H)
+                        <ShieldAlert className="w-3 h-3" /> WARDEN ALERTED (&gt;24H)
                       </span>
                     </div>
                   )}
@@ -389,7 +389,7 @@ export function MyReportsView({
                   className="p-8 text-center font-mono text-xs text-[#52525B]"
                 >
                   {selectedId
-                    ? "Loading TICKET_VIEW.EXE telemetry..."
+                    ? "Loading ticket details..."
                     : "Select a ticket on the left to inspect its full timeline."}
                 </motion.div>
               ) : (
@@ -414,12 +414,12 @@ export function MyReportsView({
                         </span>
                         {selectedDetail.is_auto_escalated && (
                           <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-[#141416] bg-[#FACC15] text-[#141416]">
-                            <Flame className="w-3 h-3" /> AUTO-ESCALATED
+                            <Flame className="w-3 h-3" /> HIGH URGENCY (5+)
                           </span>
                         )}
                         {selectedDetail.escalated_to_warden && (
                           <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-[#141416] bg-[#EF4444] text-white">
-                            <ShieldAlert className="w-3 h-3" /> ESCALATED TO WARDEN (&gt;24H)
+                            <ShieldAlert className="w-3 h-3" /> WARDEN ALERTED (&gt;24H)
                           </span>
                         )}
                         {selectedDetail.is_urgent && !selectedDetail.escalated_to_warden && (
@@ -601,7 +601,7 @@ export function MyReportsView({
                       onClick={() => handleNudgeWarden(selectedDetail.id)}
                       className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border-2 border-[#141416] bg-[#FACC15] px-4 py-2 font-display text-xs font-bold uppercase text-[#141416] shadow-[3px_3px_0px_#141416] disabled:opacity-50"
                     >
-                      <BellRing className="w-3.5 h-3.5" /> NUDGE WARDEN{" "}
+                      <BellRing className="w-3.5 h-3.5" /> REMIND WARDEN{" "}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
 

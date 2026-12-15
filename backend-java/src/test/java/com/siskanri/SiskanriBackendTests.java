@@ -30,6 +30,9 @@ class SiskanriBackendTests {
     private UserRepository userRepo;
 
     @Autowired
+    private IssueRepository issueRepo;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Test
@@ -155,5 +158,70 @@ class SiskanriBackendTests {
         issue.setIsUrgent(true);
         var escalatedScore = scoringService.computeScore(issue, cat, 0.25);
         Assertions.assertTrue(escalatedScore.total_score() >= 55.0);
+    }
+
+    @Test
+    void wardenReviewAssignAndStudentNudgeFlowWorks() {
+        CategoryEntity cat = new CategoryEntity();
+        cat.setDescription("Plumbing test");
+        cat.setSeverityWeight(7.5);
+        cat.setSlaHours(8);
+        try {
+            var nameField = CategoryEntity.class.getDeclaredField("name");
+            nameField.setAccessible(true);
+            nameField.set(cat, "Plumbing-Warden-Test");
+        } catch (ReflectiveOperationException ignored) {}
+        cat = categoryRepo.save(cat);
+
+        UserEntity student = new UserEntity();
+        student.setEmail("stud.wardenflow@siskanri.edu");
+        student.setFullName("Aarav Patel");
+        student.setPasswordHash("hashed");
+        student.setRole(UserRole.STUDENT);
+        student = userRepo.save(student);
+
+        UserEntity warden = new UserEntity();
+        warden.setEmail("ward.wardenflow@siskanri.edu");
+        warden.setFullName("Warden Test");
+        warden.setPasswordHash("hashed");
+        warden.setRole(UserRole.WARDEN);
+        warden = userRepo.save(warden);
+
+        UserEntity staff = new UserEntity();
+        staff.setEmail("tech.wardenflow@siskanri.edu");
+        staff.setFullName("Suresh Plumber");
+        staff.setPasswordHash("hashed");
+        staff.setRole(UserRole.STAFF);
+        staff = userRepo.save(staff);
+
+        IssueEntity issue = new IssueEntity();
+        issue.setCampusId(1L);
+        issue.setHostelId(1L);
+        issue.setBlockId(1L);
+        issue.setFloor(3);
+        issue.setRoomOrLocation("B-305");
+        issue.setCategoryId(cat.getId());
+        issue.setReporterId(student.getId());
+        issue.setTitle("Washroom tap valve broken");
+        issue.setDescription("Water spraying continuously in B-305.");
+        issue.setImpactCount(3);
+        issue.setIsUrgent(true);
+        issue.setSlaDueAt(Instant.now().plus(8, ChronoUnit.HOURS));
+        issue = issueRepo.save(issue);
+
+        var reviewed = issueService.moveToReview(issue.getId(), warden, "Checking urgently");
+        Assertions.assertEquals(IssueStatus.IN_REVIEW, reviewed.status());
+
+        var assigned = issueService.assignStaff(issue.getId(), staff.getId(), warden, "Dispatch plumber");
+        Assertions.assertEquals(IssueStatus.ASSIGNED, assigned.status());
+        Assertions.assertEquals(staff.getId(), assigned.assigned_staff_id());
+
+        var noted = issueService.addStudentNote(issue.getId(), "Please bring 15mm washer", student);
+        Assertions.assertTrue(noted.status_history().stream()
+                .anyMatch(h -> "Please bring 15mm washer".equals(h.note()) && "STUDENT".equals(h.actor_role())));
+
+        var nudged = issueService.nudgeWarden(issue.getId(), student);
+        Assertions.assertTrue(nudged.status_history().stream()
+                .anyMatch(h -> h.note() != null && h.note().contains("nudged Warden")));
     }
 }

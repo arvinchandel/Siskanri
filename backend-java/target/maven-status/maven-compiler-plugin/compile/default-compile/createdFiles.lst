@@ -33,6 +33,7 @@ com\siskanri\dto\ApiDtos$StatusHistoryOut.class
 com\siskanri\dto\ApiDtos$NotificationOut.class
 com\siskanri\service\FileStorageService$StoredFile.class
 com\siskanri\dto\ApiDtos$CategoryBreakdownItem.class
+com\siskanri\dto\ApiDtos$StudentNoteRequest.class
 com\siskanri\config\ApiException.class
 com\siskanri\domain\DuplicateSuggestionEntity.class
 com\siskanri\repository\UserRepository.class
@@ -56,6 +57,7 @@ com\siskanri\controller\AuthController.class
 com\siskanri\repository\NativeDbmsRepository$FulltextMatchRow.class
 com\siskanri\repository\NativeDbmsRepository$StaffWorkloadRow.class
 com\siskanri\service\ScoringService.class
+com\siskanri\dto\ApiDtos$CampusPulseResponse.class
 com\siskanri\controller\HealthController.class
 com\siskanri\repository\NativeDbmsRepository$PriorityQueueRow.class
 com\siskanri\service\IssueService.class

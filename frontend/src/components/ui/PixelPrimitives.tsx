@@ -120,9 +120,9 @@ export function SlaBadge({
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 bg-cream-100 text-ink border-[1.5px] border-ink rounded px-2 py-0.5 font-mono text-xs font-bold">
+    <span className="inline-flex items-center gap-1 bg-cream-100 text-ink border-[1.5px] border-ink rounded px-2 py-0.5 font-mono text-xs font-bold tabular-nums">
       <Clock className="w-3 h-3" />
-      SLA {remainingHours.toFixed(1)}h
+      Due in {remainingHours.toFixed(1)}h
     </span>
   );
 }
@@ -149,16 +149,16 @@ export function ScoreBreakdownChip({
     <div className="bg-cream-200 border-[1.5px] border-ink rounded-lg p-3 shadow-pixel-sm text-[13px] font-mono text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-bold">
-          PRIORITY = ({score.impact_count} × {score.severity_weight}) + {score.age_component.toFixed(2)}
+          URGENCY POINTS = ({score.impact_count} × {score.severity_weight}) + {score.age_component.toFixed(2)}
         </span>
-        <span className="bg-pastel-yellow border-[1.5px] border-ink px-2.5 py-0.5 rounded font-display font-bold text-sm">
-          {score.total_score.toFixed(2)}
+        <span className="bg-pastel-yellow border-[1.5px] border-ink px-2.5 py-0.5 rounded font-display font-bold text-sm tabular-nums">
+          {score.total_score.toFixed(2)} pts
         </span>
       </div>
       <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-ink-muted">
-        <span>Impact (I): {score.impact_count}</span>
-        <span>Severity (S): {score.severity_weight}</span>
-        <span>Age (A): {score.age_hours.toFixed(1)}h × {score.age_multiplier_per_hour}</span>
+        <span>Students affected: {score.impact_count}</span>
+        <span>Issue level: {score.severity_weight}</span>
+        <span>Open time: {score.age_hours.toFixed(1)}h × {score.age_multiplier_per_hour}</span>
       </div>
     </div>
   );

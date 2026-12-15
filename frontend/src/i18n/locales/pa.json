@@ -5,7 +5,11 @@
     "studentPortal": "ਵਿਦਿਆਰਥੀ ਫੀਡ",
     "reportIssue": "ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ",
     "myReports": "ਮੇਰੀਆਂ ਰਿਪੋਰਟਾਂ",
-    "wardenDesk": "ਵਾਰਡਨ ਡੈਸਕ",
+    "wardenDesk": "ਜ਼ਰੂਰੀ ਕਤਾਰ",
+    "urgentQueue": "ਜ਼ਰੂਰੀ ਕਤਾਰ",
+    "repeatReports": "ਦੁਹਰੀਆਂ ਸ਼ਿਕਾਇਤਾਂ",
+    "priorityRules": "ਤਰਜੀਹ ਨਿਯਮ",
+    "hostelSummary": "ਹੋਸਟਲ ਸਾਰਾਂਸ਼",
     "staffBoard": "ਸਟਾਫ਼ ਬੋਰਡ",
     "notifications": "ਸੂਚਨਾਵਾਂ",
     "profile": "ਪ੍ਰੋਫਾਈਲ",
@@ -48,7 +52,7 @@
     "confirmFix": "ਮੁਰੰਮਤ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ",
     "reopenIssue": "ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ"
   },
-  "warden": { "commandTitle": "ਵਾਰਡਨ ਕਮਾਂਡ ਸੈਂਟਰ", "queueTitle": "ਤਰਜੀਹ ਸੂਚੀ" },
+  "warden": { "commandTitle": "ਵਾਰਡਨ ਸੈਂਟਰ", "queueTitle": "ਜ਼ਰੂਰੀ ਕਤਾਰ" },
   "staff": { "boardTitle": "ਮੇਨਟੇਨੈਂਸ ਸਟਾਫ਼ ਜੌਬ ਬੋਰਡ", "startWork": "ਕੰਮ ਸ਼ੁਰੂ ਕਰੋ", "markComplete": "ਠੀਕ ਹੋ ਗਿਆ" },
   "iris": { "fabLabel": "ਆਇਰਿਸ ਨੂੰ ਪੁੱਛੋ", "placeholder": "ਆਇਰਿਸ ਨੂੰ ਹੋਸਟਲ ਮੁਰੰਮਤ ਬਾਰੇ ਪੁੱਛੋ..." },
   "status": {

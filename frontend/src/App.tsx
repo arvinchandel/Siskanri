@@ -26,9 +26,9 @@ import { StudentPortalPage, type ReportQrPrefill } from "./pages/StudentPortalPa
 import { WardenDashboardPage } from "./pages/WardenDashboardPage";
 
 function defaultRouteForRole(role: UserRole): string {
-  if (role === "WARDEN") return "/triage";
+  if (role === "WARDEN") return "/urgent-queue";
   if (role === "STAFF") return "/maintenance";
-  return "/nearby";
+  return "/student-feed";
 }
 
 interface ParsedHash {
@@ -222,7 +222,14 @@ export default function App() {
       );
     }
 
-    if (user.role === "WARDEN" || route === "/triage") {
+    const isWardenRoute =
+      route === "/triage" ||
+      route === "/urgent-queue" ||
+      route === "/warden/repeats" ||
+      route === "/warden/rules" ||
+      route === "/warden/summary";
+
+    if (user.role === "WARDEN" || isWardenRoute) {
       if (user.role !== "WARDEN") {
         return (
           <StudentPortalPage
@@ -234,9 +241,29 @@ export default function App() {
           />
         );
       }
+      const wardenSection =
+        route === "/warden/repeats"
+          ? "duplicates"
+          : route === "/warden/rules"
+          ? "weights"
+          : route === "/warden/summary"
+          ? "analytics"
+          : "queue";
       return (
         <WardenDashboardPage
           activeCampusId={activeCampusId}
+          section={wardenSection}
+          onSectionChange={(sec) =>
+            navigate(
+              sec === "duplicates"
+                ? "/warden/repeats"
+                : sec === "weights"
+                ? "/warden/rules"
+                : sec === "analytics"
+                ? "/warden/summary"
+                : "/urgent-queue"
+            )
+          }
           onInspect={setInspectIssueId}
         />
       );

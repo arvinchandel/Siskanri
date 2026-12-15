@@ -1163,7 +1163,7 @@ export const demoStore = {
         ? "Siskanri calculates priority live using (I × S) + A: Impact count (students affected) × Category severity weight S + (Hours open × Age multiplier A). Confirming 'Affects Me Too (+1)' raises priority immediately."
         : lower.includes("verify")
         ? "Open My Reports once maintenance uploads repair evidence and marks a ticket Awaiting Verify, then click Confirm Fix or Reopen Issue."
-        : "In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63, SLA OVERDUE) leads the priority queue, while Aryabhatta Hostel in HP leads with #103.";
+        : "In Marco Polo Hostel(Boys) at Chitkara Punjab right now, Issue #101 (Floor 2 MCB tripping, score 54.63, SLA OVERDUE) leads the urgent queue, while Aryabhatta Hostel in HP leads with #103.";
     sess.messages.push({ id: nowMs + 1, role: "assistant", content: reply, created_at: now });
     return {
       session_id: sid,

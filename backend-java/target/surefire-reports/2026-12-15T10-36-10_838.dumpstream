@@ -1,4 +1,4 @@
-# Created at 2026-12-03T03:39:45.664
+# Created at 2026-12-15T10:36:11.262
 Boot Manifest-JAR contains absolute paths in classpath 'D:\P\siskanri\backend-java\target\test-classes'
 Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
 'other' has different root

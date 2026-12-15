@@ -10,7 +10,11 @@
     "studentPortal": "Student Feed",
     "reportIssue": "Report Issue",
     "myReports": "My Reports",
-    "wardenDesk": "Warden Triage",
+    "wardenDesk": "Urgent Queue",
+    "urgentQueue": "Urgent Queue",
+    "repeatReports": "Repeat Reports",
+    "priorityRules": "Priority Rules",
+    "hostelSummary": "Hostel Summary",
     "staffBoard": "Staff Board",
     "notifications": "Alerts",
     "profile": "Profile",
@@ -73,19 +77,19 @@
     "searchPlaceholder": "Search title, room, category..."
   },
   "warden": {
-    "commandTitle": "WARDEN COMMAND CENTER",
-    "queueTitle": "PRIORITY QUEUE",
+    "commandTitle": "WARDEN CENTER",
+    "queueTitle": "URGENT QUEUE",
     "duplicatesTitle": "REPEAT REPORTS",
-    "weightsTitle": "CATEGORY PRIORITIES",
+    "weightsTitle": "PRIORITY RULES",
     "analyticsTitle": "HOSTEL SUMMARY",
-    "assignStaff": "Assign Technician",
-    "moveToReview": "Mark In Review",
-    "mergeDuplicate": "Merge Repeat",
+    "assignStaff": "Send Staff",
+    "moveToReview": "Start Checking",
+    "mergeDuplicate": "Combine Reports",
     "dismissDuplicate": "Keep Separate",
-    "openQueueKpi": "Open Issues",
-    "awaitingKpi": "Awaiting Verify",
-    "mttrKpi": "Avg Fix (hrs)",
-    "passRateKpi": "Verified Fix %"
+    "openQueueKpi": "Need Action",
+    "awaitingKpi": "Student Check",
+    "mttrKpi": "Avg Fix Time",
+    "passRateKpi": "Fixed Right %"
   },
   "staff": {
     "boardTitle": "MAINTENANCE JOB BOARD",
@@ -107,12 +111,12 @@
   },
   "status": {
     "OPEN": "OPEN",
-    "IN_REVIEW": "IN REVIEW",
-    "ASSIGNED": "ASSIGNED",
-    "IN_PROGRESS": "IN PROGRESS",
-    "AWAITING_VERIFICATION": "AWAITING VERIFY",
-    "RESOLVED": "RESOLVED",
+    "IN_REVIEW": "CHECKING",
+    "ASSIGNED": "STAFF SENT",
+    "IN_PROGRESS": "FIXING",
+    "AWAITING_VERIFICATION": "CONFIRM FIX",
+    "RESOLVED": "FIXED",
     "REOPENED": "REOPENED",
-    "MERGED": "MERGED"
+    "MERGED": "COMBINED"
   }
 }

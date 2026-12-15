@@ -859,7 +859,7 @@ export function ReportIssueView({
               >
                 <div>
                   <div className="font-mono text-[11px] font-bold uppercase text-[#141416]">
-                    ⚠ POTENTIAL DUPLICATE FOUND
+                    ⚠ SIMILAR ISSUE ALREADY REPORTED
                   </div>
                   <p className="text-sm font-bold text-[#141416] mt-0.5">
                     {totalPeopleAffect || mergedDuplicateCards.length} student
@@ -922,10 +922,10 @@ export function ReportIssueView({
                 className="rounded-xl border-2 border-[#141416] bg-white p-4 shadow-[4px_4px_0px_#141416]"
               >
                 <div className="font-mono text-[11px] font-bold uppercase text-[#52525B]">
-                  LIVE DUPLICATE SCANNER
+                  SIMILAR REPORT CHECK
                 </div>
                 <p className="text-xs text-[#3F3F46] mt-1">
-                  No open <span className="font-semibold">{selectedTile}</span> duplicates detected on Floor{" "}
+                  No open <span className="font-semibold">{selectedTile}</span> issues found yet on Floor{" "}
                   <span className="font-mono font-bold tabular-nums">{floor}</span>.
                 </p>
               </motion.div>

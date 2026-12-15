@@ -49,12 +49,12 @@ export function IssueDetailDrawer({
               </span>
               {issue?.is_auto_escalated && (
                 <span className="font-mono text-[10px] bg-pastel-coral/30 border border-ink px-2 py-0.5 rounded font-bold uppercase">
-                  AUTO-ESCALATED (5+)
+                  HIGH URGENCY (5+)
                 </span>
               )}
               {issue?.escalated_to_warden && (
                 <span className="font-mono text-[10px] bg-[#EF4444] text-white border border-ink px-2 py-0.5 rounded font-bold uppercase">
-                  ESCALATED TO WARDEN
+                  WARDEN ALERTED (&gt;24H)
                 </span>
               )}
             </div>
@@ -73,7 +73,7 @@ export function IssueDetailDrawer({
 
         {isLoading && (
           <div className="p-4 border-2 border-ink bg-white rounded-xl font-display text-sm">
-            Loading telemetry...
+            Loading ticket details...
           </div>
         )}
 

@@ -174,7 +174,10 @@ export function StudentFeedView({
           </h1>
           <p className="text-sm text-[#3F3F46] mt-1">
             Live issues, requests, and upvotes on your floor — issues at{" "}
-            <span className="font-mono font-bold tabular-nums">5+</span> auto-escalate.
+            <span className="font-bold text-[#141416]">
+              5+
+            </span>{" "}
+            upvotes move straight to the top of the list.
           </p>
         </div>
       </div>
@@ -332,7 +335,7 @@ export function StudentFeedView({
                             </span>
                             {autoEscalated && (
                               <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-[#141416] bg-[#EF4444] text-white">
-                                <Flame className="w-3 h-3" /> AUTO-ESCALATED
+                                <Flame className="w-3 h-3" /> HIGH URGENCY (5+)
                               </span>
                             )}
                             {urgent && !autoEscalated && (
@@ -404,7 +407,7 @@ export function StudentFeedView({
                   {floorLiveStats.openCount} Open Issues
                 </div>
                 <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded border border-[#141416] bg-[#FEE2E2] text-[#991B1B] tabular-nums">
-                  {floorLiveStats.autoEscCount} Auto-Escalated
+                  {floorLiveStats.autoEscCount} High Urgency
                 </span>
               </div>
 

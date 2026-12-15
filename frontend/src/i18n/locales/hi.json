@@ -5,7 +5,11 @@
     "studentPortal": "छात्र फ़ीड",
     "reportIssue": "शिकायत दर्ज करें",
     "myReports": "मेरी शिकायतें",
-    "wardenDesk": "वार्डन डेस्क",
+    "wardenDesk": "अर्जेंट कतार",
+    "urgentQueue": "अर्जेंट कतार",
+    "repeatReports": "दोहरी शिकायतें",
+    "priorityRules": "प्राथमिकता नियम",
+    "hostelSummary": "हॉस्टल सारांश",
     "staffBoard": "स्टाफ बोर्ड",
     "notifications": "सूचनाएं",
     "profile": "प्रोफ़ाइल",
@@ -48,7 +52,7 @@
     "confirmFix": "मरम्मत की पुष्टि करें",
     "reopenIssue": "पुनः खोलें"
   },
-  "warden": { "commandTitle": "वार्डन कमांड सेंटर", "queueTitle": "प्राथमिकता सूची" },
+  "warden": { "commandTitle": "वार्डन सेंटर", "queueTitle": "अर्जेंट कतार" },
   "staff": { "boardTitle": "मेंटेनेंस स्टाफ जॉब बोर्ड", "startWork": "मरम्मत शुरू करें", "markComplete": "ठीक हो गया" },
   "iris": { "fabLabel": "आइरिस से पूछें", "placeholder": "आइरिस से हॉस्टल मरम्मत के बारे में पूछें..." },
   "status": {

@@ -1,14 +1,17 @@
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowRight,
   BarChart3,
-  CalendarDays,
   CopyCheck,
   Download,
+  Flame,
   LayoutDashboard,
   QrCode,
+  ShieldAlert,
   SlidersHorizontal,
   UserCheck
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "../api/client";
 import {
@@ -23,13 +26,14 @@ import {
 } from "../api/hooks";
 import { siskanriApi } from "../api/siskanriApi";
 import type { IssueSummaryOut } from "../api/types";
+import { StudentPixelBackdrop } from "../components/student/StudentPixelBackdrop";
 import {
-  PixelButton,
-  PixelCard,
-  ScoreBreakdownChip,
-  SlaBadge,
-  StatusBadge
-} from "../components/ui/PixelPrimitives";
+  PixelCategoryIcon,
+  formatRelativeTime,
+  formatTicketId
+} from "../components/student/studentTheme";
+import { SlaBadge, StatusBadge } from "../components/ui/PixelPrimitives";
+import { DutyCalendarCard } from "../components/warden/DutyCalendarCard";
 import { FloorQrModal } from "../components/warden/FloorQrModal";
 import {
   CHITKARA_CAMPUSES,
@@ -37,18 +41,39 @@ import {
   type CampusId
 } from "../data/campuses";
 
-type WardenSection = "queue" | "duplicates" | "weights" | "analytics";
+export type WardenSection = "queue" | "duplicates" | "weights" | "analytics";
+
+interface WardenDashboardPageProps {
+  activeCampusId: CampusId;
+  section?: WardenSection;
+  onSectionChange?: (sec: WardenSection) => void;
+  onInspect: (issueId: number) => void;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
 
 export function WardenDashboardPage({
   activeCampusId,
+  section: controlledSection,
+  onSectionChange,
   onInspect
-}: {
-  activeCampusId: CampusId;
-  onInspect: (issueId: number) => void;
-}) {
+}: WardenDashboardPageProps) {
   const { t } = useTranslation();
-  const [section, setSection] = useState<WardenSection>("queue");
-  const [campusScope, setCampusScope] = useState<CampusId | "ALL">(activeCampusId);
+  const [internalSection, setInternalSection] = useState<WardenSection>(controlledSection ?? "queue");
+
+  useEffect(() => {
+    if (controlledSection) setInternalSection(controlledSection);
+  }, [controlledSection]);
+
+  const section = controlledSection ?? internalSection;
+  function selectSection(next: WardenSection) {
+    setInternalSection(next);
+    onSectionChange?.(next);
+  }
+
+  const [campusScope, setCampusScope] = useState<CampusId | "ALL">("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [staffSelection, setStaffSelection] = useState<Record<number, number>>({});
@@ -76,22 +101,26 @@ export function WardenDashboardPage({
   const [ageDraft, setAgeDraft] = useState<string>("");
   const [threshDraft, setThreshDraft] = useState<string>("");
 
-  const scopedHostelIds =
-    campusScope === "ALL"
-      ? null
-      : new Set(
-          hostels
-            .filter((h) => resolveCampusIdFromBackendString(h.campus) === campusScope)
-            .map((h) => h.id)
-        );
+  const scopedHostelIds = useMemo(() => {
+    if (campusScope === "ALL") return null;
+    return new Set(
+      hostels
+        .filter((h) => resolveCampusIdFromBackendString(h.campus) === campusScope)
+        .map((h) => h.id)
+    );
+  }, [campusScope, hostels]);
 
   const rawItems = queueResp?.items || [];
-  const items = scopedHostelIds
-    ? rawItems.filter((i) => scopedHostelIds.has(i.hostel_id))
-    : rawItems;
+  const items = useMemo(
+    () => (scopedHostelIds ? rawItems.filter((i) => scopedHostelIds.has(i.hostel_id)) : rawItems),
+    [rawItems, scopedHostelIds]
+  );
 
   const activeIssue: IssueSummaryOut | undefined =
     items.find((i) => i.id === selectedId) || items[0];
+
+  const overdueCount = items.filter((i) => i.is_overdue).length;
+  const unassignedCount = items.filter((i) => !i.assigned_staff_id).length;
 
   async function runOp(fn: () => Promise<unknown>, success: string) {
     setErr("");
@@ -120,7 +149,7 @@ export function WardenDashboardPage({
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      setMsg("Downloaded monthly hostel SLA & metrics CSV report.");
+      setMsg("Downloaded monthly hostel report CSV.");
     } catch (e) {
       setErr(extractApiError(e));
     } finally {
@@ -128,517 +157,728 @@ export function WardenDashboardPage({
     }
   }
 
+  const backdropCampus: CampusId = campusScope === "ALL" ? activeCampusId : campusScope;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <aside className="lg:col-span-2 bg-ink text-cream-50 border-2 border-ink rounded-2xl shadow-pixel p-4 space-y-2">
-          <div className="font-mono text-xs text-pastel-yellow font-bold tracking-wider pb-2 border-b border-white/20">
-            WARDEN OPS
+    <div className="relative min-h-[calc(100vh-5rem)]">
+      <StudentPixelBackdrop activeCampusId={backdropCampus} />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* Header Row */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border-[1.5px] border-[#141416] bg-[#FFFFFF] font-mono text-[11px] font-bold uppercase tracking-wider shadow-[2px_2px_0px_#141416]">
+              HOSTEL OFFICE · LIVE
+            </span>
+            <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-[#141416] mt-2">
+              {t("warden.commandTitle", "WARDEN CENTER")}
+            </h1>
+            <p className="text-sm text-[#3F3F46] mt-1">
+              See the most urgent hostel issues first, send staff to fix them, and track target times.
+            </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by Chitkara Campus"
+              value={campusScope}
+              onChange={(e) => setCampusScope(e.target.value as CampusId | "ALL")}
+              className="rounded-xl border-2 border-[#141416] bg-white px-3 py-2 font-sans text-xs font-semibold text-[#141416] shadow-[2px_2px_0px_#141416]"
+            >
+              <option value="ALL">All Campuses</option>
+              {CHITKARA_CAMPUSES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.shortName}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(true)}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#141416] bg-white px-3.5 py-2 font-sans text-xs font-bold text-[#141416] shadow-[3px_3px_0px_#141416]"
+            >
+              <QrCode className="w-4 h-4" /> Floor QR Poster
+            </button>
+
+            <button
+              type="button"
+              disabled={exportingCsv}
+              onClick={handleExportCsv}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#141416] bg-[#FACC15] px-4 py-2 font-display text-xs font-bold uppercase text-[#141416] shadow-[4px_4px_0px_#141416] disabled:opacity-60"
+            >
+              <Download className="w-4 h-4" /> {exportingCsv ? "Exporting..." : "Export Report"}
+            </button>
+          </div>
+        </div>
+
+        {/* Top 4 Monospace KPI Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <button
+            type="button"
+            onClick={() => selectSection("queue")}
+            className={`tactile-btn rounded-xl border-2 border-[#141416] px-4 py-3.5 text-left shadow-[4px_4px_0px_#141416] ${
+              items.length > 0 ? "bg-[#FACC15]" : "bg-[#FAFAF7]"
+            }`}
+          >
+            <div className="font-mono text-lg font-bold text-[#141416] tabular-nums">
+              [ {pad2(items.length)} ]{" "}
+              <span className="text-xs tracking-wide uppercase">
+                {t("warden.openQueueKpi", "Need Action")}
+              </span>
+            </div>
+            <div className="text-xs text-[#3F3F46] mt-0.5 tabular-nums">
+              {overdueCount} overdue · {unassignedCount} waiting for staff
+            </div>
+          </button>
+
+          <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] px-4 py-3.5 shadow-[4px_4px_0px_#141416]">
+            <div className="font-mono text-lg font-bold text-[#141416] tabular-nums">
+              [ {pad2(analytics?.awaiting_verification_count ?? 0)} ]{" "}
+              <span className="text-xs tracking-wide uppercase">
+                {t("warden.awaitingKpi", "Student Check")}
+              </span>
+            </div>
+            <div className="text-xs text-[#52525B] mt-0.5">Waiting for confirm photo</div>
+          </div>
+
+          <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] px-4 py-3.5 shadow-[4px_4px_0px_#141416]">
+            <div className="font-mono text-lg font-bold text-[#141416] tabular-nums">
+              [ {analytics?.mean_time_to_resolution_hours ?? "—"}h ]{" "}
+              <span className="text-xs tracking-wide uppercase">
+                {t("warden.mttrKpi", "Avg Fix Time")}
+              </span>
+            </div>
+            <div className="text-xs text-[#52525B] mt-0.5">Across solved issues</div>
+          </div>
+
+          <div className="rounded-xl border-2 border-[#141416] bg-[#DCFCE7] px-4 py-3.5 shadow-[4px_4px_0px_#141416]">
+            <div className="font-mono text-lg font-bold text-[#141416] tabular-nums">
+              [ {analytics ? `${(analytics.verification_pass_rate * 100).toFixed(0)}%` : "—"} ]{" "}
+              <span className="text-xs tracking-wide uppercase">
+                {t("warden.passRateKpi", "Fixed Right")}
+              </span>
+            </div>
+            <div className="text-xs text-[#166534] mt-0.5">Confirmed by students</div>
+          </div>
+        </div>
+
+        {/* Section Pill Strip */}
+        <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: "queue", label: t("warden.queueTitle"), icon: LayoutDashboard },
+              {
+                id: "queue",
+                label: `Urgent Queue (${items.length})`,
+                icon: LayoutDashboard
+              },
               {
                 id: "duplicates",
-                label: `${t("warden.duplicatesTitle")} (${duplicates.length})`,
+                label: `Repeat Reports (${duplicates.length})`,
                 icon: CopyCheck
               },
-              { id: "weights", label: t("warden.weightsTitle"), icon: SlidersHorizontal },
-              { id: "analytics", label: t("warden.analyticsTitle"), icon: BarChart3 }
+              { id: "weights", label: "Priority Rules", icon: SlidersHorizontal },
+              { id: "analytics", label: "Hostel Summary", icon: BarChart3 }
             ] as const
-          ).map((nav) => {
-            const Icon = nav.icon;
-            const active = section === nav.id;
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = section === tab.id;
             return (
               <button
-                key={nav.id}
+                key={tab.id}
                 type="button"
-                onClick={() => setSection(nav.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-display text-sm font-bold text-left transition-all ${
+                onClick={() => selectSection(tab.id)}
+                className={`tactile-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#141416] px-3.5 py-2 font-mono text-xs font-bold transition-all ${
                   active
-                    ? "bg-pastel-yellow text-ink border-2 border-white shadow-pixel-sm"
-                    : "text-cream-100 hover:bg-white/10"
+                    ? "bg-[#141416] text-[#FAFAF7] shadow-[3px_3px_0px_#FACC15]"
+                    : "bg-[#FAFAF7] text-[#141416] shadow-[3px_3px_0px_#141416] hover:bg-white"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{nav.label}</span>
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
               </button>
             );
           })}
-        </aside>
+        </div>
 
-        <main className="lg:col-span-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
-                {t("warden.commandTitle")}
-              </h1>
-              <p className="text-[15px] text-ink-muted">
-                Live (I × S) + A MySQL priority view with SLA timers &amp; workload balance.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={campusScope}
-                onChange={(e) => setCampusScope(e.target.value as CampusId | "ALL")}
-                className="pixel-input w-auto text-sm font-semibold py-2"
-              >
-                <option value="ALL">All Chitkara Campuses</option>
-                {CHITKARA_CAMPUSES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.shortName}
-                  </option>
-                ))}
-              </select>
-              <PixelButton variant="white" size="sm" onClick={() => setQrModalOpen(true)}>
-                <QrCode className="w-4 h-4" /> Generate Floor QR
-              </PixelButton>
-              <PixelButton
-                variant="yellow"
-                size="sm"
-                disabled={exportingCsv}
-                onClick={handleExportCsv}
-              >
-                <Download className="w-4 h-4" /> {exportingCsv ? "Exporting..." : "Export CSV"}
-              </PixelButton>
-            </div>
+        {msg && (
+          <div className="rounded-xl border-2 border-[#141416] bg-[#DCFCE7] px-4 py-2.5 text-xs font-bold text-[#166534] shadow-[3px_3px_0px_#141416]">
+            {msg}
           </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <PixelCard tone="yellow" className="p-4">
-              <div className="text-xs font-bold uppercase text-ink">{t("warden.openQueueKpi")}</div>
-              <div className="font-display text-3xl font-bold mt-1">{items.length}</div>
-            </PixelCard>
-            <PixelCard tone="pink" className="p-4">
-              <div className="text-xs font-bold uppercase text-ink">{t("warden.awaitingKpi")}</div>
-              <div className="font-display text-3xl font-bold mt-1">
-                {analytics?.awaiting_verification_count ?? 0}
-              </div>
-            </PixelCard>
-            <PixelCard tone="sage" className="p-4">
-              <div className="text-xs font-bold uppercase text-ink">{t("warden.mttrKpi")}</div>
-              <div className="font-display text-3xl font-bold mt-1">
-                {analytics?.mean_time_to_resolution_hours ?? "—"}
-              </div>
-            </PixelCard>
-            <PixelCard tone="blue" className="p-4">
-              <div className="text-xs font-bold uppercase text-ink">{t("warden.passRateKpi")}</div>
-              <div className="font-display text-3xl font-bold mt-1">
-                {analytics ? `${(analytics.verification_pass_rate * 100).toFixed(0)}%` : "—"}
-              </div>
-            </PixelCard>
+        )}
+        {err && (
+          <div className="rounded-xl border-2 border-[#141416] bg-[#FEE2E2] px-4 py-2.5 text-xs font-bold text-[#991B1B] shadow-[3px_3px_0px_#141416]">
+            {err}
           </div>
+        )}
 
-          {msg && (
-            <div className="bg-pastel-mint border-2 border-ink rounded-xl p-3 text-sm font-semibold">
-              {msg}
-            </div>
-          )}
-          {err && (
-            <div className="bg-pastel-coral text-white border-2 border-ink rounded-xl p-3 text-sm font-semibold">
-              {err}
-            </div>
-          )}
-
-          {section === "queue" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold">Live Triage Queue ({items.length})</h2>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="pixel-input w-auto text-sm py-1.5"
+        {/* Professional 12-Col Dashboard Grid: Main Workspace (9 cols) + Persistent Right Rail with Fix Calendar (3 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left + Center Primary Workspace */}
+          <div className="lg:col-span-9">
+            <AnimatePresence mode="wait">
+              {/* 1. URGENT QUEUE (4 cols list + 5 cols Action Box) */}
+              {section === "queue" && (
+                <motion.div
+                  key="sec-queue"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start"
                 >
-                  <option value="ALL">All Active</option>
-                  <option value="OPEN">OPEN</option>
-                  <option value="IN_REVIEW">IN_REVIEW</option>
-                  <option value="ASSIGNED">ASSIGNED</option>
-                  <option value="IN_PROGRESS">IN_PROGRESS</option>
-                  <option value="AWAITING_VERIFICATION">AWAITING_VERIFICATION</option>
-                  <option value="REOPENED">REOPENED</option>
-                </select>
-              </div>
+                  {/* Ticket List (5 of 12 inside main workspace) */}
+                  <div className="md:col-span-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#141416]">
+                        URGENT QUEUE ({items.length})
+                      </span>
+                      <select
+                        aria-label="Filter queue status"
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        className="rounded-lg border-[1.5px] border-[#141416] bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[#141416]"
+                      >
+                        <option value="ALL">All Active</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_REVIEW">Checking</option>
+                        <option value="ASSIGNED">Staff Sent</option>
+                        <option value="IN_PROGRESS">Fixing</option>
+                        <option value="AWAITING_VERIFICATION">Confirm Fix</option>
+                        <option value="REOPENED">Reopened</option>
+                      </select>
+                    </div>
 
-              {isLoading ? (
-                <PixelCard tone="white">Loading priority queue...</PixelCard>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                  <div className="md:col-span-6 space-y-2.5">
-                    {items.map((iss) => {
-                      const active = activeIssue?.id === iss.id;
-                      return (
-                        <button
-                          key={iss.id}
-                          type="button"
-                          onClick={() => setSelectedId(iss.id)}
-                          className={`w-full text-left border-[1.5px] border-ink rounded-xl p-3.5 transition-all ${
-                            active
-                              ? "bg-pastel-yellow shadow-pixel"
-                              : "bg-white hover:bg-cream-50 shadow-pixel-sm"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-mono text-xs font-bold">#{iss.id} · {iss.category_name}</span>
-                            <ScoreBreakdownChip score={iss.score} compact />
-                          </div>
-                          <div className="font-display text-base font-bold text-ink line-clamp-1">
-                            {iss.title}
-                          </div>
-                          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <StatusBadge status={iss.status} />
-                              <SlaBadge
-                                isOverdue={iss.is_overdue}
-                                remainingHours={iss.sla_remaining_hours}
-                                status={iss.status}
-                              />
-                            </div>
-                            <span className="text-xs font-mono text-ink-soft truncate">
-                              {iss.hostel_name}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="md:col-span-6">
-                    {activeIssue ? (
-                      <PixelCard tone="pink" className="space-y-3.5 p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold bg-white border border-ink px-2 py-0.5 rounded">
-                              ISSUE #{activeIssue.id}
-                            </span>
-                            <SlaBadge
-                              isOverdue={activeIssue.is_overdue}
-                              remainingHours={activeIssue.sla_remaining_hours}
-                              status={activeIssue.status}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onInspect(activeIssue.id)}
-                            className="text-sm font-bold underline"
-                          >
-                            Full Drawer →
-                          </button>
-                        </div>
-
-                        <h3 className="font-display text-lg font-bold text-ink">{activeIssue.title}</h3>
-                        <p className="text-[15px] text-ink">{activeIssue.description}</p>
-                        <div className="text-xs font-mono text-ink-muted">
-                          {activeIssue.hostel_name} · {activeIssue.block_name} · Reporter:{" "}
-                          {activeIssue.reporter_name || "Resident"} ({activeIssue.room_or_location})
-                          {activeIssue.is_anonymous_to_staff && " · [Staff-Masked]"}
-                        </div>
-                        <ScoreBreakdownChip score={activeIssue.score} />
-
-                        {(activeIssue.status === "OPEN" || activeIssue.status === "REOPENED") && (
-                          <PixelButton
-                            variant="white"
-                            size="sm"
-                            onClick={() =>
-                              runOp(
-                                () => reviewIssue.mutateAsync({ id: activeIssue.id }),
-                                `Moved #${activeIssue.id} to IN_REVIEW`
-                              )
-                            }
-                          >
-                            {t("warden.moveToReview")}
-                          </PixelButton>
-                        )}
-
-                        {activeIssue.status !== "RESOLVED" && (
-                          <div className="bg-white border-[1.5px] border-ink rounded-lg p-3 space-y-2.5">
-                            <label className="block text-sm font-semibold text-ink">
-                              Dispatch Maintenance Staff (Live Workload)
-                            </label>
-                            <div className="flex gap-2">
-                              <select
-                                value={staffSelection[activeIssue.id] || staff[0]?.id || ""}
-                                onChange={(e) =>
-                                  setStaffSelection((prev) => ({
-                                    ...prev,
-                                    [activeIssue.id]: Number(e.target.value)
-                                  }))
-                                }
-                                className="pixel-input text-sm py-2 flex-1"
-                              >
-                                {staff.map((s) => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.full_name} ({s.active_ticket_count} active)
-                                  </option>
-                                ))}
-                              </select>
-                              <PixelButton
-                                variant="blue"
-                                size="sm"
-                                onClick={() => {
-                                  const sid = staffSelection[activeIssue.id] || staff[0]?.id;
-                                  if (sid) {
-                                    runOp(
-                                      () => assignIssue.mutateAsync({ id: activeIssue.id, staffId: sid }),
-                                      `Assigned #${activeIssue.id}`
-                                    );
-                                  }
-                                }}
-                              >
-                                <UserCheck className="w-4 h-4" /> Assign Staff
-                              </PixelButton>
-                            </div>
-                          </div>
-                        )}
-                      </PixelCard>
+                    {isLoading ? (
+                      <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 font-mono text-xs text-[#52525B] shadow-[4px_4px_0px_#141416]">
+                        Loading urgent queue...
+                      </div>
+                    ) : items.length === 0 ? (
+                      <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-6 text-center shadow-[4px_4px_0px_#141416]">
+                        <p className="font-display text-base font-bold text-[#141416]">
+                          No open tickets in this campus scope.
+                        </p>
+                      </div>
                     ) : (
-                      <PixelCard tone="white">No active tickets in this campus scope.</PixelCard>
+                      items.map((iss) => {
+                        const active = activeIssue?.id === iss.id;
+                        return (
+                          <button
+                            key={iss.id}
+                            type="button"
+                            onClick={() => setSelectedId(iss.id)}
+                            className={`tactile-btn w-full text-left rounded-xl border-2 border-[#141416] p-3.5 space-y-2 transition-all ${
+                              active
+                                ? "bg-[#FFFFFF] ring-2 ring-[#141416] ring-offset-2 shadow-[5px_5px_0px_#141416]"
+                                : "bg-[#FAFAF7] shadow-[3px_3px_0px_#141416] hover:bg-white"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1">
+                                <span className="font-mono text-[11px] font-bold bg-[#F4F3EE] border border-[#141416] px-1.5 py-0.5 rounded tabular-nums">
+                                  {formatTicketId(iss.id)} · {iss.category_name}
+                                </span>
+                                {iss.is_auto_escalated && (
+                                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border border-[#141416] bg-[#EF4444] text-white">
+                                    <Flame className="w-3 h-3" /> 5+ VOTES
+                                  </span>
+                                )}
+                                {iss.escalated_to_warden && (
+                                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border border-[#141416] bg-[#EF4444] text-white">
+                                    <ShieldAlert className="w-3 h-3" /> &gt;24H
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono text-[11px] font-bold bg-[#FACC15] border border-[#141416] px-1.5 py-0.5 rounded tabular-nums">
+                                {iss.score.total_score.toFixed(1)} pts
+                              </span>
+                            </div>
+
+                            <h3 className="font-semibold text-sm text-[#141416] leading-snug line-clamp-2">
+                              {iss.title}
+                            </h3>
+
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                              <div className="flex flex-wrap items-center gap-1">
+                                <StatusBadge status={iss.status} />
+                                <SlaBadge
+                                  isOverdue={iss.is_overdue}
+                                  remainingHours={iss.sla_remaining_hours}
+                                  status={iss.status}
+                                />
+                              </div>
+                              <span className="font-mono text-[10px] text-[#52525B] tabular-nums truncate">
+                                F{iss.floor} · {iss.impact_count} votes
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })
                     )}
                   </div>
-                </div>
-              )}
-            </div>
-          )}
 
-          {section === "duplicates" && (
-            <div className="space-y-3.5">
-              <h2 className="font-display text-xl font-bold">Pending Duplicate Pairs</h2>
-              {duplicates.length === 0 ? (
-                <PixelCard tone="white">No pending duplicate suggestions.</PixelCard>
-              ) : (
-                duplicates.map((dup) => (
-                  <PixelCard key={dup.id} tone="white" className="space-y-3 p-5">
-                    <div className="flex items-center justify-between font-mono text-xs font-bold">
-                      <span>PAIR #{dup.id}</span>
-                      <span className="bg-pastel-yellow border border-ink px-2 py-0.5 rounded">
-                        SIMILARITY {(dup.similarity_score * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                      <div className="bg-cream-100 border border-ink rounded-lg p-3">
-                        <div className="font-mono text-xs font-bold">Source #{dup.source_issue_id}</div>
-                        <div className="font-bold mt-1">{dup.source_title}</div>
+                  {/* Active Ticket Action Panel (7 of 12 inside main workspace) */}
+                  <div className="md:col-span-7">
+                    <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] shadow-[6px_6px_0px_#141416] overflow-hidden">
+                      {/* Title Bar */}
+                      <div className="h-9 border-b-2 border-[#141416] px-3 flex items-center justify-between bg-[#F4F3EE] gap-2">
+                        <div className="w-3.5 h-3.5 border-[1.5px] border-[#141416] bg-white shrink-0" />
+                        <div className="flex-1 h-3 retro-pinstripes" />
+                        <span className="font-mono text-[11px] font-bold tracking-wider text-[#141416] px-1.5 tabular-nums">
+                          WARDEN ACTION —{" "}
+                          {activeIssue ? formatTicketId(activeIssue.id) : "EMPTY"}
+                        </span>
+                        <div className="flex-1 h-3 retro-pinstripes" />
+                        <div className="w-3.5 h-3.5 border-[1.5px] border-[#141416] bg-white shrink-0" />
                       </div>
-                      <div className="bg-pastel-blue/40 border border-ink rounded-lg p-3">
-                        <div className="font-mono text-xs font-bold">Parent #{dup.suggested_issue_id}</div>
-                        <div className="font-bold mt-1">{dup.suggested_title}</div>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <PixelButton
-                        variant="mint"
-                        size="sm"
-                        onClick={() =>
-                          runOp(
-                            () =>
-                              mergeDuplicate.mutateAsync({
-                                suggestionId: dup.id,
-                                targetIssueId: dup.suggested_issue_id
-                              }),
-                            `Merged #${dup.source_issue_id} into #${dup.suggested_issue_id}`
-                          )
-                        }
-                      >
-                        {t("warden.mergeDuplicate")}
-                      </PixelButton>
-                      <PixelButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          runOp(() => dismissDuplicate.mutateAsync(dup.id), "Dismissed duplicate pair")
-                        }
-                      >
-                        {t("warden.dismissDuplicate")}
-                      </PixelButton>
-                    </div>
-                  </PixelCard>
-                ))
-              )}
-            </div>
-          )}
 
-          {section === "weights" && (
-            <div className="space-y-4">
-              <PixelCard tone="white" className="space-y-4 p-6">
-                <h2 className="font-display text-lg font-bold">Global Aging &amp; Similarity Config</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold mb-1.5">
-                      Age Multiplier A (per hour)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.05"
-                      value={ageDraft || String(scoringCfg?.age_multiplier_per_hour ?? 0.25)}
-                      onChange={(e) => setAgeDraft(e.target.value)}
-                      className="pixel-input font-mono"
-                    />
+                      {activeIssue ? (
+                        <div className="p-5 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#141416] bg-white font-mono text-[11px] font-bold">
+                                <PixelCategoryIcon
+                                  category={activeIssue.category_name}
+                                  className="w-3.5 h-3.5"
+                                />
+                                {activeIssue.category_name}
+                              </span>
+                              <StatusBadge status={activeIssue.status} />
+                              <SlaBadge
+                                isOverdue={activeIssue.is_overdue}
+                                remainingHours={activeIssue.sla_remaining_hours}
+                                status={activeIssue.status}
+                              />
+                              {activeIssue.is_auto_escalated && (
+                                <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-[#141416] bg-[#FACC15] text-[#141416]">
+                                  HIGH URGENCY (5+)
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => onInspect(activeIssue.id)}
+                              className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#2563EB] hover:underline"
+                            >
+                              Full History <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          <h2 className="font-display text-xl font-bold text-[#141416] leading-snug">
+                            {activeIssue.title}
+                          </h2>
+
+                          <p className="rounded-lg border-[1.5px] border-[#141416] bg-white p-3.5 text-sm text-[#141416] leading-relaxed">
+                            {activeIssue.description}
+                          </p>
+
+                          <div className="font-mono text-xs text-[#52525B] tabular-nums">
+                            {activeIssue.hostel_name} · {activeIssue.block_name} · Floor{" "}
+                            {activeIssue.floor} · {activeIssue.room_or_location} · Reported by{" "}
+                            <span className="text-[#141416] font-semibold">
+                              {activeIssue.reporter_name || "Resident"}
+                            </span>
+                            {activeIssue.is_anonymous_public && " · [Name Hidden on Feed]"}
+                            {activeIssue.is_anonymous_to_staff && " · [Room Hidden from Staff]"}
+                          </div>
+
+                          {/* Plain-English Score Breakdown */}
+                          <div className="rounded-lg border-[1.5px] border-[#141416] bg-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-xs text-[#3F3F46] tabular-nums">
+                              WHY THIS IS TOP: {activeIssue.score.impact_count} students ×{" "}
+                              {activeIssue.score.severity_weight} urgency +{" "}
+                              {activeIssue.score.age_component} wait bonus
+                            </span>
+                            <span className="font-mono text-xs font-bold px-2.5 py-1 rounded border border-[#141416] bg-[#FACC15] text-[#141416] tabular-nums">
+                              {activeIssue.score.total_score.toFixed(1)} PTS
+                            </span>
+                          </div>
+
+                          {/* Send Staff & Status Controls */}
+                          {activeIssue.status !== "RESOLVED" && (
+                            <div className="rounded-xl border-2 border-[#141416] bg-white p-4 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-mono text-[11px] font-bold uppercase text-[#141416]">
+                                  SEND STAFF TO FIX
+                                </span>
+                                {(activeIssue.status === "OPEN" ||
+                                  activeIssue.status === "REOPENED") && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      runOp(
+                                        () => reviewIssue.mutateAsync({ id: activeIssue.id }),
+                                        `Started checking ${formatTicketId(activeIssue.id)}`
+                                      )
+                                    }
+                                    className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-[#F4F3EE] px-2.5 py-1 font-mono text-[11px] font-bold text-[#141416]"
+                                  >
+                                    {t("warden.moveToReview", "Start Checking")}
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="flex flex-col sm:flex-row gap-2.5">
+                                <select
+                                  aria-label="Select maintenance staff"
+                                  value={staffSelection[activeIssue.id] || staff[0]?.id || ""}
+                                  onChange={(e) =>
+                                    setStaffSelection((prev) => ({
+                                      ...prev,
+                                      [activeIssue.id]: Number(e.target.value)
+                                    }))
+                                  }
+                                  className="pixel-input text-xs flex-1"
+                                >
+                                  {staff.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                      {s.full_name} ({s.active_ticket_count} open jobs)
+                                    </option>
+                                  ))}
+                                </select>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const sid = staffSelection[activeIssue.id] || staff[0]?.id;
+                                    if (sid) {
+                                      runOp(
+                                        () =>
+                                          assignIssue.mutateAsync({
+                                            id: activeIssue.id,
+                                            staffId: sid
+                                          }),
+                                        `Sent staff to fix ${formatTicketId(activeIssue.id)}`
+                                      );
+                                    }
+                                  }}
+                                  className="tactile-btn inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#141416] bg-[#2563EB] text-white px-4 py-2 font-display text-xs font-bold uppercase shadow-[3px_3px_0px_#141416] shrink-0"
+                                >
+                                  <UserCheck className="w-4 h-4" /> Send Staff →
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="p-8 text-center font-mono text-xs text-[#52525B]">
+                          All caught up — zero open issues in this campus scope.
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-1.5">
-                      Duplicate Similarity Threshold
-                    </label>
-                    <input
-                      type="number"
-                      step="0.05"
-                      min="0.05"
-                      max="0.95"
-                      value={threshDraft || String(scoringCfg?.duplicate_similarity_threshold ?? 0.35)}
-                      onChange={(e) => setThreshDraft(e.target.value)}
-                      className="pixel-input font-mono"
-                    />
-                  </div>
-                </div>
-                <PixelButton
-                  variant="yellow"
-                  size="sm"
-                  onClick={() =>
-                    runOp(
-                      () =>
-                        updateScoringConfig.mutateAsync({
-                          age_multiplier_per_hour: Number(
-                            ageDraft || scoringCfg?.age_multiplier_per_hour || 0.25
-                          ),
-                          duplicate_similarity_threshold: Number(
-                            threshDraft || scoringCfg?.duplicate_similarity_threshold || 0.35
-                          )
-                        }),
-                      "Updated scoring configuration & refreshed priority queue!"
-                    )
-                  }
+                </motion.div>
+              )}
+
+              {/* 2. REPEAT REPORTS */}
+              {section === "duplicates" && (
+                <motion.div
+                  key="sec-duplicates"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                  className="space-y-4"
                 >
-                  Save Global Formula Config
-                </PixelButton>
-              </PixelCard>
+                  <h2 className="font-display text-2xl font-bold text-[#141416]">
+                    Repeat Reports ({duplicates.length})
+                  </h2>
+                  {duplicates.length === 0 ? (
+                    <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-8 text-center shadow-[4px_4px_0px_#141416] font-mono text-xs text-[#52525B]">
+                      No repeat reports waiting to be combined.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {duplicates.map((dup) => (
+                        <div
+                          key={dup.id}
+                          className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 shadow-[4px_4px_0px_#141416] space-y-3"
+                        >
+                          <div className="flex items-center justify-between font-mono text-xs font-bold">
+                            <span>MATCH #{dup.id}</span>
+                            <span className="bg-[#FACC15] border border-[#141416] px-2 py-0.5 rounded tabular-nums">
+                              {(dup.similarity_score * 100).toFixed(0)}% SIMILAR
+                            </span>
+                          </div>
 
-              <PixelCard tone="cream" className="space-y-3 p-6">
-                <h3 className="font-display text-base font-bold">Category Severity Weights (S) &amp; SLA</h3>
-                {categories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="flex flex-wrap items-center justify-between gap-2 bg-white border-[1.5px] border-ink rounded-lg p-3"
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div className="bg-white border-[1.5px] border-[#141416] rounded-lg p-3">
+                              <div className="font-mono font-bold text-[#52525B] tabular-nums">
+                                New Report {formatTicketId(dup.source_issue_id)}
+                              </div>
+                              <div className="font-semibold text-[#141416] mt-1">
+                                {dup.source_title}
+                              </div>
+                            </div>
+                            <div className="bg-[#EFF6FF] border-[1.5px] border-[#141416] rounded-lg p-3">
+                              <div className="font-mono font-bold text-[#2563EB] tabular-nums">
+                                Main Ticket {formatTicketId(dup.suggested_issue_id)}
+                              </div>
+                              <div className="font-semibold text-[#141416] mt-1">
+                                {dup.suggested_title}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runOp(
+                                  () =>
+                                    mergeDuplicate.mutateAsync({
+                                      suggestionId: dup.id,
+                                      targetIssueId: dup.suggested_issue_id
+                                    }),
+                                  `Combined ${formatTicketId(dup.source_issue_id)} into ${formatTicketId(
+                                    dup.suggested_issue_id
+                                  )}`
+                                )
+                              }
+                              className="tactile-btn rounded-lg border-2 border-[#141416] bg-[#4ADE80] px-3.5 py-1.5 font-display text-xs font-bold uppercase text-[#141416] shadow-[2px_2px_0px_#141416]"
+                            >
+                              {t("warden.mergeDuplicate", "Combine Reports")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runOp(
+                                  () => dismissDuplicate.mutateAsync(dup.id),
+                                  "Kept reports separate"
+                                )
+                              }
+                              className="tactile-btn rounded-lg border-2 border-[#141416] bg-white px-3.5 py-1.5 font-mono text-xs font-bold text-[#141416] shadow-[2px_2px_0px_#141416]"
+                            >
+                              {t("warden.dismissDuplicate", "Keep Separate")}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {/* 3. PRIORITY RULES */}
+              {section === "weights" && (
+                <motion.div
+                  key="sec-weights"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start"
+                >
+                  <div className="md:col-span-5 rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 shadow-[4px_4px_0px_#141416] space-y-4">
+                    <h2 className="font-display text-xl font-bold text-[#141416]">
+                      Auto-Priority Settings
+                    </h2>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block font-mono text-xs font-bold uppercase text-[#52525B] mb-1">
+                          Extra Points Per Hour Open
+                        </label>
+                        <input
+                          type="number"
+                          step="0.05"
+                          value={ageDraft || String(scoringCfg?.age_multiplier_per_hour ?? 0.25)}
+                          onChange={(e) => setAgeDraft(e.target.value)}
+                          className="pixel-input font-mono text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-xs font-bold uppercase text-[#52525B] mb-1">
+                          Repeat Match Strictness
+                        </label>
+                        <input
+                          type="number"
+                          step="0.05"
+                          min="0.05"
+                          max="0.95"
+                          value={
+                            threshDraft || String(scoringCfg?.duplicate_similarity_threshold ?? 0.35)
+                          }
+                          onChange={(e) => setThreshDraft(e.target.value)}
+                          className="pixel-input font-mono text-sm"
+                        />
+                        <p className="text-[11px] text-[#52525B] mt-1">
+                          Higher number requires closer wording before suggesting a repeat.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runOp(
+                          () =>
+                            updateScoringConfig.mutateAsync({
+                              age_multiplier_per_hour: Number(
+                                ageDraft || scoringCfg?.age_multiplier_per_hour || 0.25
+                              ),
+                              duplicate_similarity_threshold: Number(
+                                threshDraft || scoringCfg?.duplicate_similarity_threshold || 0.35
+                              )
+                            }),
+                          "Saved rules and refreshed the urgent queue!"
+                        )
+                      }
+                      className="tactile-btn w-full rounded-xl border-2 border-[#141416] bg-[#FACC15] py-2.5 font-display text-xs font-bold uppercase text-[#141416] shadow-[3px_3px_0px_#141416]"
+                    >
+                      Save Rules &amp; Refresh Queue
+                    </button>
+                  </div>
+
+                  <div className="md:col-span-7 rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 shadow-[4px_4px_0px_#141416] space-y-3">
+                    <h3 className="font-display text-lg font-bold text-[#141416]">
+                      Issue Urgency Levels &amp; Target Times
+                    </h3>
+                    {categories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className="flex flex-wrap items-center justify-between gap-2 bg-white border-[1.5px] border-[#141416] rounded-xl p-3"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-lg border border-[#141416] bg-[#FAFAF7] flex items-center justify-center">
+                            <PixelCategoryIcon category={cat.name} className="w-4 h-4" />
+                          </span>
+                          <div>
+                            <div className="text-sm font-bold text-[#141416]">{cat.name}</div>
+                            <div className="text-xs text-[#52525B]">{cat.description}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold bg-[#F4F3EE] border border-[#141416] px-2 py-0.5 rounded tabular-nums">
+                            Target: {cat.sla_hours ?? 12}h
+                          </span>
+                          <span className="font-mono text-xs font-bold tabular-nums">
+                            Level {cat.severity_weight}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runOp(
+                                () =>
+                                  updateCategoryWeight.mutateAsync({
+                                    categoryId: cat.id,
+                                    severityWeight: Number((cat.severity_weight + 0.5).toFixed(1))
+                                  }),
+                                `Raised ${cat.name} urgency level`
+                              )
+                            }
+                            className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-[#FACC15] px-2.5 py-1 font-mono text-xs font-bold"
+                          >
+                            +0.5
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* 4. HOSTEL SUMMARY */}
+              {section === "analytics" && (
+                <motion.div
+                  key="sec-analytics"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                  className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-6 shadow-[4px_4px_0px_#141416] space-y-4"
+                >
+                  <h2 className="font-display text-2xl font-bold text-[#141416]">
+                    Issues by Category
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {analytics?.category_breakdown?.map((row) => (
+                      <div
+                        key={row.category_id}
+                        className="rounded-xl border-[1.5px] border-[#141416] bg-white p-4 space-y-2"
+                      >
+                        <div className="flex justify-between text-sm font-semibold">
+                          <span className="flex items-center gap-2">
+                            <PixelCategoryIcon category={row.category_name} className="w-4 h-4" />
+                            {row.category_name}
+                          </span>
+                          <span className="font-mono text-xs tabular-nums">
+                            Open: {row.open_issues} / Fixed: {row.resolved_issues}
+                          </span>
+                        </div>
+                        <div className="h-3.5 bg-[#F4F3EE] border-[1.5px] border-[#141416] rounded overflow-hidden flex">
+                          <div
+                            className="bg-[#EF4444] h-full"
+                            style={{
+                              width: `${
+                                row.total_issues ? (row.open_issues / row.total_issues) * 100 : 0
+                              }%`
+                            }}
+                          />
+                          <div
+                            className="bg-[#4ADE80] h-full"
+                            style={{
+                              width: `${
+                                row.total_issues
+                                  ? (row.resolved_issues / row.total_issues) * 100
+                                  : 0
+                              }%`
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Dedicated Right Operations Rail: Interactive Fix Calendar + Latest Incoming */}
+          <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-24">
+            <DutyCalendarCard
+              issues={items}
+              onSelectIssue={(id) => {
+                setSelectedId(id);
+                selectSection("queue");
+              }}
+            />
+
+            <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-4 shadow-[4px_4px_0px_#141416] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-mono text-xs font-bold uppercase text-[#141416]">
+                  Latest Incoming
+                </h3>
+                <span className="font-mono text-[10px] font-bold text-[#52525B] tabular-nums">
+                  TOP {Math.min(3, items.length)}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {items.slice(0, 3).map((iss) => (
+                  <button
+                    key={`stream-${iss.id}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(iss.id);
+                      selectSection("queue");
+                    }}
+                    className="w-full text-left rounded-lg border-[1.5px] border-[#141416] bg-white px-3 py-2 hover:bg-[#FEF08A] transition-colors"
                   >
-                    <div>
-                      <div className="text-[15px] font-bold">{cat.name}</div>
-                      <div className="text-sm text-ink-muted">{cat.description}</div>
+                    <div className="flex justify-between font-mono text-[10px] font-bold tabular-nums">
+                      <span>{formatTicketId(iss.id)}</span>
+                      <span className="text-[#52525B]">{formatRelativeTime(iss.created_at)}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold bg-cream-100 border border-ink px-2 py-0.5 rounded">
-                        SLA {cat.sla_hours ?? 12}h
-                      </span>
-                      <span className="font-mono text-sm font-bold">S = {cat.severity_weight}</span>
-                      <PixelButton
-                        variant="white"
-                        size="sm"
-                        onClick={() =>
-                          runOp(
-                            () =>
-                              updateCategoryWeight.mutateAsync({
-                                categoryId: cat.id,
-                                severityWeight: Number((cat.severity_weight + 0.5).toFixed(1))
-                              }),
-                            `Boosted ${cat.name} S weight`
-                          )
-                        }
-                      >
-                        +0.5
-                      </PixelButton>
+                    <div className="text-xs font-semibold text-[#141416] truncate mt-0.5">
+                      {iss.title}
                     </div>
-                  </div>
+                    <div className="font-mono text-[10px] text-[#52525B] truncate">
+                      {iss.assigned_staff_name ? iss.assigned_staff_name : "Waiting for staff"}
+                    </div>
+                  </button>
                 ))}
-              </PixelCard>
+              </div>
             </div>
-          )}
-
-          {section === "analytics" && (
-            <PixelCard tone="white" className="space-y-3.5 p-6">
-              <h2 className="font-display text-xl font-bold">Category Hotspot Breakdown</h2>
-              {analytics?.category_breakdown?.map((row) => (
-                <div key={row.category_id} className="space-y-1.5">
-                  <div className="flex justify-between text-sm font-semibold">
-                    <span>{row.category_name}</span>
-                    <span className="font-mono">
-                      Open: {row.open_issues} / Resolved: {row.resolved_issues}
-                    </span>
-                  </div>
-                  <div className="h-3 bg-cream-200 border border-ink rounded overflow-hidden flex">
-                    <div
-                      className="bg-pastel-coral h-full"
-                      style={{
-                        width: `${
-                          row.total_issues ? (row.open_issues / row.total_issues) * 100 : 0
-                        }%`
-                      }}
-                    />
-                    <div
-                      className="bg-pastel-mint h-full"
-                      style={{
-                        width: `${
-                          row.total_issues ? (row.resolved_issues / row.total_issues) * 100 : 0
-                        }%`
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </PixelCard>
-          )}
-        </main>
-
-        <aside className="lg:col-span-3 space-y-4">
-          <PixelCard tone="white" className="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-display text-sm font-bold flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4" /> SLA Calendar
-              </h3>
-              <span className="bg-pastel-pink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-display font-bold">
-                LIVE SHIFT
-              </span>
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-center text-xs font-mono">
-              {["M", "T", "W", "T", "F", "S", "S"].map((d, idx) => (
-                <div key={idx} className="font-bold text-ink-soft">
-                  {d}
-                </div>
-              ))}
-              {Array.from({ length: 14 }, (_, i) => i + 1).map((day) => (
-                <div
-                  key={day}
-                  className={`py-1 rounded border ${
-                    day === new Date().getDate() % 14 || (day === 2 && new Date().getDate() > 14)
-                      ? "bg-pastel-pink border-ink font-bold"
-                      : "border-transparent"
-                  }`}
-                >
-                  {day}
-                </div>
-              ))}
-            </div>
-          </PixelCard>
-
-          <PixelCard tone="cream" className="space-y-3 p-5">
-            <h3 className="font-display text-sm font-bold uppercase">Today's Triage Stream</h3>
-            <div className="space-y-2.5">
-              {items.slice(0, 4).map((iss) => (
-                <div
-                  key={iss.id}
-                  onClick={() => onInspect(iss.id)}
-                  className="bg-white border-[1.5px] border-ink rounded-xl p-3 text-sm shadow-pixel-sm cursor-pointer hover:bg-pastel-yellow/40"
-                >
-                  <div className="flex justify-between font-mono text-xs font-bold">
-                    <span>#{iss.id}</span>
-                    <span>{iss.score.total_score.toFixed(1)} pts</span>
-                  </div>
-                  <div className="font-bold mt-1 line-clamp-1">{iss.title}</div>
-                  <div className="text-xs text-ink-muted mt-0.5">
-                    {iss.hostel_name} · {iss.assigned_staff_name ? iss.assigned_staff_name : "Unassigned"}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </PixelCard>
-        </aside>
+          </aside>
+        </div>
       </div>
 
       {qrModalOpen && (
