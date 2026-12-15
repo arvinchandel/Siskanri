@@ -2,10 +2,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
+  Check,
+  ClipboardCopy,
   CopyCheck,
   Download,
   Flame,
   LayoutDashboard,
+  MessageCircle,
   QrCode,
   ShieldAlert,
   SlidersHorizontal,
@@ -42,6 +45,7 @@ import {
 } from "../data/campuses";
 
 export type WardenSection = "queue" | "duplicates" | "weights" | "analytics";
+type QueueQuickChip = "ALL" | "UNASSIGNED" | "OVERDUE" | "HOT";
 
 interface WardenDashboardPageProps {
   activeCampusId: CampusId;
@@ -52,6 +56,13 @@ interface WardenDashboardPageProps {
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
+}
+
+function getIndianHostelShift(): string {
+  const hr = new Date().getHours();
+  if (hr >= 8 && hr < 16) return "Morning Shift · 8 AM–4 PM";
+  if (hr >= 16 && hr < 24) return "Evening Shift · 4 PM–12 AM";
+  return "Night Shift · 12 AM–8 AM";
 }
 
 export function WardenDashboardPage({
@@ -74,11 +85,16 @@ export function WardenDashboardPage({
   }
 
   const [campusScope, setCampusScope] = useState<CampusId | "ALL">("ALL");
+  const [hostelFilter, setHostelFilter] = useState<number | "ALL">("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [quickChip, setQuickChip] = useState<QueueQuickChip>("ALL");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [staffSelection, setStaffSelection] = useState<Record<number, number>>({});
+  const [staffNoteDraft, setStaffNoteDraft] = useState("");
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [copiedSlip, setCopiedSlip] = useState(false);
+  const [copiedHandover, setCopiedHandover] = useState(false);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
@@ -101,26 +117,43 @@ export function WardenDashboardPage({
   const [ageDraft, setAgeDraft] = useState<string>("");
   const [threshDraft, setThreshDraft] = useState<string>("");
 
-  const scopedHostelIds = useMemo(() => {
-    if (campusScope === "ALL") return null;
-    return new Set(
-      hostels
-        .filter((h) => resolveCampusIdFromBackendString(h.campus) === campusScope)
-        .map((h) => h.id)
-    );
+  const campusHostels = useMemo(() => {
+    if (campusScope === "ALL") return hostels;
+    return hostels.filter((h) => resolveCampusIdFromBackendString(h.campus) === campusScope);
   }, [campusScope, hostels]);
 
+  useEffect(() => {
+    if (hostelFilter !== "ALL" && !campusHostels.some((h) => h.id === hostelFilter)) {
+      setHostelFilter("ALL");
+    }
+  }, [campusHostels, hostelFilter]);
+
+  const scopedHostelIds = useMemo(() => {
+    if (hostelFilter !== "ALL") return new Set([hostelFilter]);
+    if (campusScope === "ALL") return null;
+    return new Set(campusHostels.map((h) => h.id));
+  }, [campusScope, campusHostels, hostelFilter]);
+
   const rawItems = queueResp?.items || [];
-  const items = useMemo(
+  const scopedItems = useMemo(
     () => (scopedHostelIds ? rawItems.filter((i) => scopedHostelIds.has(i.hostel_id)) : rawItems),
     [rawItems, scopedHostelIds]
   );
 
+  const items = useMemo(() => {
+    if (quickChip === "UNASSIGNED") return scopedItems.filter((i) => !i.assigned_staff_id);
+    if (quickChip === "OVERDUE") return scopedItems.filter((i) => i.is_overdue);
+    if (quickChip === "HOT")
+      return scopedItems.filter((i) => i.is_auto_escalated || i.impact_count >= 5);
+    return scopedItems;
+  }, [scopedItems, quickChip]);
+
   const activeIssue: IssueSummaryOut | undefined =
     items.find((i) => i.id === selectedId) || items[0];
 
-  const overdueCount = items.filter((i) => i.is_overdue).length;
-  const unassignedCount = items.filter((i) => !i.assigned_staff_id).length;
+  const overdueCount = scopedItems.filter((i) => i.is_overdue).length;
+  const unassignedCount = scopedItems.filter((i) => !i.assigned_staff_id).length;
+  const hotCount = scopedItems.filter((i) => i.is_auto_escalated || i.impact_count >= 5).length;
 
   async function runOp(fn: () => Promise<unknown>, success: string) {
     setErr("");
@@ -128,6 +161,88 @@ export function WardenDashboardPage({
     try {
       await fn();
       setMsg(success);
+    } catch (e) {
+      setErr(extractApiError(e));
+    }
+  }
+
+  function buildJobSlipText(issue: IssueSummaryOut): string {
+    const rem = issue.sla_remaining_hours ?? 0;
+    const dueText = issue.is_overdue
+      ? `Overdue by ${Math.abs(rem).toFixed(1)}h`
+      : `Due in ${rem.toFixed(1)}h`;
+    const noteLine = staffNoteDraft.trim() ? `\nNote: ${staffNoteDraft.trim()}` : "";
+    return `[SISKANRI ${formatTicketId(issue.id)}] ${issue.category_name}\nHostel: ${
+      issue.hostel_name
+    } · ${issue.block_name} · Floor ${issue.floor} (${issue.room_or_location})\nIssue: ${
+      issue.title
+    }\nPriority: ${dueText} · ${issue.impact_count} student(s) affected${noteLine}`;
+  }
+
+  function handleCopyJobSlip(issue: IssueSummaryOut) {
+    const text = buildJobSlipText(issue);
+    navigator.clipboard?.writeText(text).catch(() => undefined);
+    setCopiedSlip(true);
+    setMsg(`Copied job slip for ${formatTicketId(issue.id)} — paste in WhatsApp or SMS.`);
+    window.setTimeout(() => setCopiedSlip(false), 2000);
+  }
+
+  function handleShareWhatsApp(issue: IssueSummaryOut) {
+    const url = `https://wa.me/?text=${encodeURIComponent(buildJobSlipText(issue))}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function handleCopyShiftHandover() {
+    const shift = getIndianHostelShift();
+    const topLine = scopedItems[0]
+      ? `\n• Top Issue: ${formatTicketId(scopedItems[0].id)} — ${scopedItems[0].title}`
+      : "";
+    const campusLabel =
+      campusScope === "ALL"
+        ? "All Campuses"
+        : CHITKARA_CAMPUSES.find((c) => c.id === campusScope)?.shortName || "Campus";
+    const summary = `SISKANRI Shift Handover (${shift})\nScope: ${campusLabel}\n• Need Action: ${
+      scopedItems.length
+    } (${overdueCount} overdue, ${unassignedCount} waiting for staff)\n• Student Check Pending: ${
+      analytics?.awaiting_verification_count ?? 0
+    }${topLine}`;
+
+    navigator.clipboard?.writeText(summary).catch(() => undefined);
+    setCopiedHandover(true);
+    setMsg("Copied Shift Handover note for incoming warden!");
+    window.setTimeout(() => setCopiedHandover(false), 2200);
+  }
+
+  async function applySeasonPreset(mode: "MONSOON" | "EXAMS") {
+    setErr("");
+    setMsg("");
+    try {
+      const updates: Promise<unknown>[] = [];
+      for (const cat of categories) {
+        const name = cat.name.toLowerCase();
+        if (mode === "MONSOON" && (name.includes("plumbing") || name.includes("clean") || name.includes("sanit"))) {
+          updates.push(
+            updateCategoryWeight.mutateAsync({
+              categoryId: cat.id,
+              severityWeight: Math.min(10, Number((cat.severity_weight + 1).toFixed(1)))
+            })
+          );
+        }
+        if (mode === "EXAMS" && (name.includes("wi-fi") || name.includes("network") || name.includes("electric"))) {
+          updates.push(
+            updateCategoryWeight.mutateAsync({
+              categoryId: cat.id,
+              severityWeight: Math.min(10, Number((cat.severity_weight + 1).toFixed(1)))
+            })
+          );
+        }
+      }
+      await Promise.all(updates);
+      setMsg(
+        mode === "MONSOON"
+          ? "Applied Monsoon Focus: boosted Plumbing & Cleaning urgency."
+          : "Applied Exam Week Focus: boosted Wi-Fi & Electrical urgency."
+      );
     } catch (e) {
       setErr(extractApiError(e));
     }
@@ -174,7 +289,7 @@ export function WardenDashboardPage({
               {t("warden.commandTitle", "WARDEN CENTER")}
             </h1>
             <p className="text-sm text-[#3F3F46] mt-1">
-              See the most urgent hostel issues first, send staff to fix them, and track target times.
+              See the most urgent hostel issues first, send staff to fix them, and share slips directly on WhatsApp.
             </p>
           </div>
 
@@ -189,6 +304,22 @@ export function WardenDashboardPage({
               {CHITKARA_CAMPUSES.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.shortName}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by Hostel"
+              value={hostelFilter}
+              onChange={(e) =>
+                setHostelFilter(e.target.value === "ALL" ? "ALL" : Number(e.target.value))
+              }
+              className="rounded-xl border-2 border-[#141416] bg-white px-3 py-2 font-sans text-xs font-semibold text-[#141416] shadow-[2px_2px_0px_#141416] max-w-[190px]"
+            >
+              <option value="ALL">All Hostels</option>
+              {campusHostels.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
                 </option>
               ))}
             </select>
@@ -218,11 +349,11 @@ export function WardenDashboardPage({
             type="button"
             onClick={() => selectSection("queue")}
             className={`tactile-btn rounded-xl border-2 border-[#141416] px-4 py-3.5 text-left shadow-[4px_4px_0px_#141416] ${
-              items.length > 0 ? "bg-[#FACC15]" : "bg-[#FAFAF7]"
+              scopedItems.length > 0 ? "bg-[#FACC15]" : "bg-[#FAFAF7]"
             }`}
           >
             <div className="font-mono text-lg font-bold text-[#141416] tabular-nums">
-              [ {pad2(items.length)} ]{" "}
+              [ {pad2(scopedItems.length)} ]{" "}
               <span className="text-xs tracking-wide uppercase">
                 {t("warden.openQueueKpi", "Need Action")}
               </span>
@@ -269,7 +400,7 @@ export function WardenDashboardPage({
             [
               {
                 id: "queue",
-                label: `Urgent Queue (${items.length})`,
+                label: `Urgent Queue (${scopedItems.length})`,
                 icon: LayoutDashboard
               },
               {
@@ -317,7 +448,7 @@ export function WardenDashboardPage({
           {/* Left + Center Primary Workspace */}
           <div className="lg:col-span-9">
             <AnimatePresence mode="wait">
-              {/* 1. URGENT QUEUE (4 cols list + 5 cols Action Box) */}
+              {/* 1. URGENT QUEUE */}
               {section === "queue" && (
                 <motion.div
                   key="sec-queue"
@@ -327,7 +458,7 @@ export function WardenDashboardPage({
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                   className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start"
                 >
-                  {/* Ticket List (5 of 12 inside main workspace) */}
+                  {/* Ticket List */}
                   <div className="md:col-span-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#141416]">
@@ -349,6 +480,34 @@ export function WardenDashboardPage({
                       </select>
                     </div>
 
+                    {/* 1-Tap Morning Inspection Quick Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: "ALL", label: `All (${scopedItems.length})` },
+                          { id: "UNASSIGNED", label: `Needs Staff (${unassignedCount})` },
+                          { id: "OVERDUE", label: `Overdue (${overdueCount})` },
+                          { id: "HOT", label: `5+ Votes (${hotCount})` }
+                        ] as const
+                      ).map((chip) => {
+                        const active = quickChip === chip.id;
+                        return (
+                          <button
+                            key={chip.id}
+                            type="button"
+                            onClick={() => setQuickChip(chip.id)}
+                            className={`px-2.5 py-1 rounded-full border-[1.5px] border-[#141416] font-mono text-[10px] font-bold tabular-nums transition-colors ${
+                              active
+                                ? "bg-[#FACC15] text-[#141416]"
+                                : "bg-white text-[#52525B] hover:bg-[#FAFAF7]"
+                            }`}
+                          >
+                            {chip.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     {isLoading ? (
                       <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 font-mono text-xs text-[#52525B] shadow-[4px_4px_0px_#141416]">
                         Loading urgent queue...
@@ -356,7 +515,7 @@ export function WardenDashboardPage({
                     ) : items.length === 0 ? (
                       <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-6 text-center shadow-[4px_4px_0px_#141416]">
                         <p className="font-display text-base font-bold text-[#141416]">
-                          No open tickets in this campus scope.
+                          No open tickets match this filter.
                         </p>
                       </div>
                     ) : (
@@ -417,7 +576,7 @@ export function WardenDashboardPage({
                     )}
                   </div>
 
-                  {/* Active Ticket Action Panel (7 of 12 inside main workspace) */}
+                  {/* Active Ticket Action Panel */}
                   <div className="md:col-span-7">
                     <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] shadow-[6px_6px_0px_#141416] overflow-hidden">
                       {/* Title Bar */}
@@ -495,7 +654,7 @@ export function WardenDashboardPage({
                             </span>
                           </div>
 
-                          {/* Send Staff & Status Controls */}
+                          {/* Send Staff + WhatsApp / Copy Slip */}
                           {activeIssue.status !== "RESOLVED" && (
                             <div className="rounded-xl border-2 border-[#141416] bg-white p-4 space-y-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -547,15 +706,50 @@ export function WardenDashboardPage({
                                         () =>
                                           assignIssue.mutateAsync({
                                             id: activeIssue.id,
-                                            staffId: sid
+                                            staffId: sid,
+                                            note: staffNoteDraft.trim() || undefined
                                           }),
                                         `Sent staff to fix ${formatTicketId(activeIssue.id)}`
-                                      );
+                                      ).then(() => setStaffNoteDraft(""));
                                     }
                                   }}
                                   className="tactile-btn inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#141416] bg-[#2563EB] text-white px-4 py-2 font-display text-xs font-bold uppercase shadow-[3px_3px_0px_#141416] shrink-0"
                                 >
                                   <UserCheck className="w-4 h-4" /> Send Staff →
+                                </button>
+                              </div>
+
+                              {/* Optional 1-line instruction for technician */}
+                              <input
+                                value={staffNoteDraft}
+                                onChange={(e) => setStaffNoteDraft(e.target.value)}
+                                placeholder="Note for staff (optional, e.g. Call A-204 student before visiting)"
+                                className="pixel-input text-xs"
+                              />
+
+                              {/* Indian Hostel Quick Share: WhatsApp + Copy Slip */}
+                              <div className="pt-2 border-t border-[#E4E4E7] flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleShareWhatsApp(activeIssue)}
+                                  className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#141416] bg-[#DCFCE7] px-3 py-1.5 font-mono text-[11px] font-bold text-[#141416]"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" /> Share on WhatsApp
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyJobSlip(activeIssue)}
+                                  className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#141416] bg-[#FAFAF7] px-3 py-1.5 font-mono text-[11px] font-bold text-[#141416]"
+                                >
+                                  {copiedSlip ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 text-[#16A34A]" /> Copied Job Slip
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ClipboardCopy className="w-3.5 h-3.5" /> Copy Job Slip
+                                    </>
+                                  )}
                                 </button>
                               </div>
                             </div>
@@ -670,63 +864,91 @@ export function WardenDashboardPage({
                   transition={{ duration: 0.22 }}
                   className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start"
                 >
-                  <div className="md:col-span-5 rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 shadow-[4px_4px_0px_#141416] space-y-4">
-                    <h2 className="font-display text-xl font-bold text-[#141416]">
-                      Auto-Priority Settings
-                    </h2>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block font-mono text-xs font-bold uppercase text-[#52525B] mb-1">
-                          Extra Points Per Hour Open
-                        </label>
-                        <input
-                          type="number"
-                          step="0.05"
-                          value={ageDraft || String(scoringCfg?.age_multiplier_per_hour ?? 0.25)}
-                          onChange={(e) => setAgeDraft(e.target.value)}
-                          className="pixel-input font-mono text-sm"
-                        />
+                  <div className="md:col-span-5 space-y-4">
+                    <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 shadow-[4px_4px_0px_#141416] space-y-4">
+                      <h2 className="font-display text-xl font-bold text-[#141416]">
+                        Auto-Priority Settings
+                      </h2>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block font-mono text-xs font-bold uppercase text-[#52525B] mb-1">
+                            Extra Points Per Hour Open
+                          </label>
+                          <input
+                            type="number"
+                            step="0.05"
+                            value={ageDraft || String(scoringCfg?.age_multiplier_per_hour ?? 0.25)}
+                            onChange={(e) => setAgeDraft(e.target.value)}
+                            className="pixel-input font-mono text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-mono text-xs font-bold uppercase text-[#52525B] mb-1">
+                            Repeat Match Strictness
+                          </label>
+                          <input
+                            type="number"
+                            step="0.05"
+                            min="0.05"
+                            max="0.95"
+                            value={
+                              threshDraft || String(scoringCfg?.duplicate_similarity_threshold ?? 0.35)
+                            }
+                            onChange={(e) => setThreshDraft(e.target.value)}
+                            className="pixel-input font-mono text-sm"
+                          />
+                          <p className="text-[11px] text-[#52525B] mt-1">
+                            Higher number requires closer wording before suggesting a repeat.
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <label className="block font-mono text-xs font-bold uppercase text-[#52525B] mb-1">
-                          Repeat Match Strictness
-                        </label>
-                        <input
-                          type="number"
-                          step="0.05"
-                          min="0.05"
-                          max="0.95"
-                          value={
-                            threshDraft || String(scoringCfg?.duplicate_similarity_threshold ?? 0.35)
-                          }
-                          onChange={(e) => setThreshDraft(e.target.value)}
-                          className="pixel-input font-mono text-sm"
-                        />
-                        <p className="text-[11px] text-[#52525B] mt-1">
-                          Higher number requires closer wording before suggesting a repeat.
-                        </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          runOp(
+                            () =>
+                              updateScoringConfig.mutateAsync({
+                                age_multiplier_per_hour: Number(
+                                  ageDraft || scoringCfg?.age_multiplier_per_hour || 0.25
+                                ),
+                                duplicate_similarity_threshold: Number(
+                                  threshDraft || scoringCfg?.duplicate_similarity_threshold || 0.35
+                                )
+                              }),
+                            "Saved rules and refreshed the urgent queue!"
+                          )
+                        }
+                        className="tactile-btn w-full rounded-xl border-2 border-[#141416] bg-[#FACC15] py-2.5 font-display text-xs font-bold uppercase text-[#141416] shadow-[3px_3px_0px_#141416]"
+                      >
+                        Save Rules &amp; Refresh Queue
+                      </button>
+                    </div>
+
+                    {/* Campus Season Presets */}
+                    <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-4 shadow-[4px_4px_0px_#141416] space-y-2.5">
+                      <div className="font-mono text-xs font-bold uppercase text-[#141416]">
+                        1-Click Campus Presets
+                      </div>
+                      <p className="text-xs text-[#52525B]">
+                        Quickly adjust hostel priorities for monsoon rains or end-term exams.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => applySeasonPreset("MONSOON")}
+                          className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-[#DBEAFE] py-2 px-2.5 font-mono text-[11px] font-bold text-[#141416]"
+                        >
+                          Monsoon Focus
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applySeasonPreset("EXAMS")}
+                          className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-[#FEF08A] py-2 px-2.5 font-mono text-[11px] font-bold text-[#141416]"
+                        >
+                          Exam Week Focus
+                        </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        runOp(
-                          () =>
-                            updateScoringConfig.mutateAsync({
-                              age_multiplier_per_hour: Number(
-                                ageDraft || scoringCfg?.age_multiplier_per_hour || 0.25
-                              ),
-                              duplicate_similarity_threshold: Number(
-                                threshDraft || scoringCfg?.duplicate_similarity_threshold || 0.35
-                              )
-                            }),
-                          "Saved rules and refreshed the urgent queue!"
-                        )
-                      }
-                      className="tactile-btn w-full rounded-xl border-2 border-[#141416] bg-[#FACC15] py-2.5 font-display text-xs font-bold uppercase text-[#141416] shadow-[3px_3px_0px_#141416]"
-                    >
-                      Save Rules &amp; Refresh Queue
-                    </button>
                   </div>
 
                   <div className="md:col-span-7 rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-5 shadow-[4px_4px_0px_#141416] space-y-3">
@@ -747,11 +969,11 @@ export function WardenDashboardPage({
                             <div className="text-xs text-[#52525B]">{cat.description}</div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <span className="font-mono text-xs font-bold bg-[#F4F3EE] border border-[#141416] px-2 py-0.5 rounded tabular-nums">
                             Target: {cat.sla_hours ?? 12}h
                           </span>
-                          <span className="font-mono text-xs font-bold tabular-nums">
+                          <span className="font-mono text-xs font-bold tabular-nums px-1">
                             Level {cat.severity_weight}
                           </span>
                           <button
@@ -761,12 +983,34 @@ export function WardenDashboardPage({
                                 () =>
                                   updateCategoryWeight.mutateAsync({
                                     categoryId: cat.id,
-                                    severityWeight: Number((cat.severity_weight + 0.5).toFixed(1))
+                                    severityWeight: Math.max(
+                                      1,
+                                      Number((cat.severity_weight - 0.5).toFixed(1))
+                                    )
+                                  }),
+                                `Lowered ${cat.name} urgency level`
+                              )
+                            }
+                            className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-white px-2 py-1 font-mono text-xs font-bold"
+                          >
+                            -0.5
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runOp(
+                                () =>
+                                  updateCategoryWeight.mutateAsync({
+                                    categoryId: cat.id,
+                                    severityWeight: Math.min(
+                                      10,
+                                      Number((cat.severity_weight + 0.5).toFixed(1))
+                                    )
                                   }),
                                 `Raised ${cat.name} urgency level`
                               )
                             }
-                            className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-[#FACC15] px-2.5 py-1 font-mono text-xs font-bold"
+                            className="tactile-btn rounded-lg border-[1.5px] border-[#141416] bg-[#FACC15] px-2 py-1 font-mono text-xs font-bold"
                           >
                             +0.5
                           </button>
@@ -833,27 +1077,76 @@ export function WardenDashboardPage({
             </AnimatePresence>
           </div>
 
-          {/* Dedicated Right Operations Rail: Interactive Fix Calendar + Latest Incoming */}
+          {/* Dedicated Right Operations Rail: Fix Calendar + On-Duty Shift & Handover */}
           <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-24">
             <DutyCalendarCard
-              issues={items}
+              issues={scopedItems}
               onSelectIssue={(id) => {
                 setSelectedId(id);
                 selectSection("queue");
               }}
             />
 
+            {/* On-Duty Shift & Handover Card (Built for Indian 3-shift Hostels) */}
+            <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-4 shadow-[4px_4px_0px_#141416] space-y-3">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase text-[#52525B]">
+                  ON-DUTY STAFF · {getIndianHostelShift()}
+                </div>
+                <h3 className="font-display text-sm font-bold text-[#141416] mt-0.5">
+                  Shift Handover &amp; Staff Load
+                </h3>
+              </div>
+
+              <div className="space-y-1.5">
+                {staff.map((st) => (
+                  <div
+                    key={st.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[#141416] bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <span className="font-semibold text-[#141416] truncate">
+                      {st.full_name}
+                    </span>
+                    <span
+                      className={`shrink-0 font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border border-[#141416] tabular-nums ${
+                        st.active_ticket_count >= 3 ? "bg-[#FEF08A]" : "bg-[#DCFCE7]"
+                      }`}
+                    >
+                      {st.active_ticket_count} jobs
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopyShiftHandover}
+                className="tactile-btn w-full inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-[#141416] bg-[#FACC15] py-2 px-3 font-mono text-[11px] font-bold text-[#141416] shadow-[2px_2px_0px_#141416]"
+              >
+                {copiedHandover ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> Copied Handover Note
+                  </>
+                ) : (
+                  <>
+                    <ClipboardCopy className="w-3.5 h-3.5" /> Copy Shift Handover
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Latest Incoming Top 3 */}
             <div className="rounded-xl border-2 border-[#141416] bg-[#FAFAF7] p-4 shadow-[4px_4px_0px_#141416] space-y-2.5">
               <div className="flex items-center justify-between">
                 <h3 className="font-mono text-xs font-bold uppercase text-[#141416]">
                   Latest Incoming
                 </h3>
                 <span className="font-mono text-[10px] font-bold text-[#52525B] tabular-nums">
-                  TOP {Math.min(3, items.length)}
+                  TOP {Math.min(3, scopedItems.length)}
                 </span>
               </div>
               <div className="space-y-2">
-                {items.slice(0, 3).map((iss) => (
+                {scopedItems.slice(0, 3).map((iss) => (
                   <button
                     key={`stream-${iss.id}`}
                     type="button"

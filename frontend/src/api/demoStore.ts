@@ -924,8 +924,9 @@ export const demoStore = {
     item.updated_at = now;
     return recalc(item, activeDemoUser());
   },
-  triageQueue(): PriorityQueueResponse {
+  triageQueue(statusFilter?: string): PriorityQueueResponse {
     const items = DEMO_ISSUES.filter((i) => !i.merged_into_id && i.status !== "RESOLVED")
+      .filter((i) => (!statusFilter || statusFilter === "ALL" ? true : i.status === statusFilter))
       .map((i) => recalc(i))
       .sort((a, b) => b.score.total_score - a.score.total_score);
     return { total: items.length, items };

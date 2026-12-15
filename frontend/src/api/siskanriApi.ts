@@ -230,7 +230,7 @@ export const siskanriApi = {
   },
 
   async triageQueue(statusFilter?: string): Promise<PriorityQueueResponse> {
-    if (demoStore.isEnabled()) return demoStore.triageQueue();
+    if (demoStore.isEnabled()) return demoStore.triageQueue(statusFilter);
     const { data } = await apiClient.get<PriorityQueueResponse>("/triage/queue", {
       params: statusFilter && statusFilter !== "ALL" ? { status: statusFilter } : undefined
     });
